@@ -44,7 +44,8 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="Order delicious food online from FoodExpress. Fresh ingredients, fast delivery.">
     <title>FoodExpress - Order Food Online | Fresh &amp; Fast Delivery</title>
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
+<%--    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css">--%>
 </head>
 <body>
 
@@ -59,8 +60,8 @@
 
         <ul class="nav-menu">
             <li>
-                <a href="<%= request.getContextPath() %>/" class="active" aria-current="page">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <a href="<%= request.getContextPath() %>/" class="nav-link active" aria-current="page">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                         <polyline points="9 22 9 12 15 12 15 22"></polyline>
                     </svg>
@@ -68,8 +69,8 @@
                 </a>
             </li>
             <li>
-                <a href="<%= request.getContextPath() %>/cart.jsp">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <a href="<%= request.getContextPath() %>/cart.jsp" class="nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="9" cy="21" r="1"></circle>
                         <circle cx="20" cy="21" r="1"></circle>
                         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -81,8 +82,8 @@
                 </a>
             </li>
             <li>
-                <a href="<%= request.getContextPath() %>/adminLogin.jsp">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <a href="<%= request.getContextPath() %>/adminLogin.jsp" class="nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                         <circle cx="12" cy="7" r="4"></circle>
                     </svg>
@@ -95,22 +96,38 @@
 
 <!-- ==================== HERO SECTION ==================== -->
 <section class="hero">
+    <div class="hero-background"></div>
+    <div class="hero-overlay"></div>
+
     <div class="container">
         <div class="hero-content">
+            <div class="hero-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+                <span>Fresh Food Delivered Daily</span>
+            </div>
+
             <h1>Order Food Online from Your Favorite Restaurants</h1>
-            <p>Fresh ingredients delivered to your door. Fast, reliable, and delicious.</p>
+            <p class="hero-subtitle">Fresh ingredients delivered to your door. Fast, reliable, and delicious.</p>
 
             <form action="<%= request.getContextPath() %>/" method="get" class="search-form" role="search">
-                <label for="search" class="sr-only">Search for dishes or restaurants</label>
-                <input
-                        type="search"
-                        id="search"
-                        name="search"
-                        placeholder="Search for dishes, restaurants, or cuisines..."
-                        value="<%= searchQuery != null ? searchQuery : "" %>"
-                        class="search-input"
-                        aria-label="Search food items">
-                <button type="submit" class="btn btn-primary">
+                <div class="search-wrapper">
+                    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    <label for="search" class="sr-only">Search for dishes or restaurants</label>
+                    <input
+                            type="search"
+                            id="search"
+                            name="search"
+                            placeholder="Search for dishes, restaurants, or cuisines..."
+                            value="<%= searchQuery != null ? searchQuery : "" %>"
+                            class="search-input"
+                            aria-label="Search food items">
+                </div>
+                <button type="submit" class="btn btn-primary btn-search">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="8"></circle>
                         <path d="m21 21-4.35-4.35"></path>
@@ -118,7 +135,34 @@
                     <span>Search</span>
                 </button>
             </form>
+
+            <div class="hero-features">
+                <div class="hero-feature">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>Fast Delivery</span>
+                </div>
+                <div class="hero-feature">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>Fresh Ingredients</span>
+                </div>
+                <div class="hero-feature">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>Safe Delivery</span>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <div class="hero-scroll-indicator" tabindex="0" role="button" aria-label="Scroll to menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
     </div>
 </section>
 
@@ -160,14 +204,15 @@
 
             <% if (foodItems == null || foodItems.isEmpty()) { %>
             <!-- Empty State -->
-            <div class="empty-cart">
-                <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="color: #DEE2E6; margin-bottom: 24px;" aria-hidden="true">
+            <div class="empty-state">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <circle cx="12" cy="12" r="10"></circle>
                     <path d="M8 15h8"></path>
                     <path d="M9 9h.01"></path>
                     <path d="M15 9h.01"></path>
                 </svg>
-                <p>No food items found matching your search.</p>
+                <h3>No food items found</h3>
+                <p>We couldn't find any items matching your search.</p>
                 <a href="<%= request.getContextPath() %>/" class="btn btn-primary">Browse All Items</a>
             </div>
             <% } else { %>
@@ -180,19 +225,23 @@
                              alt="<%= item.getName() %>"
                              loading="lazy"
                              onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop&q=80'">
+                        <span class="category-badge"><%= item.getCategory() %></span>
                     </div>
                     <div class="food-info">
-                        <h3><%= item.getName() %></h3>
-                        <p class="description"><%= item.getDescription() %></p>
+                        <h3 class="food-name"><%= item.getName() %></h3>
+                        <p class="food-description"><%= item.getDescription() %></p>
 
                         <div class="food-footer">
                             <div class="price">
-                                <span class="currency">NPR</span><%= item.getPrice() %>
+                                <span class="price-label">Price</span>
+                                <div class="price-amount">
+                                    <span class="currency">NPR</span>
+                                    <span class="amount"><%= item.getPrice() %></span>
+                                </div>
                             </div>
-                            <span class="category-badge"><%= item.getCategory() %></span>
                         </div>
 
-                        <form action="<%= request.getContextPath() %>/cart" method="post">
+                        <form action="<%= request.getContextPath() %>/cart" method="post" class="add-to-cart-form">
                             <input type="hidden" name="action" value="add">
                             <input type="hidden" name="itemId" value="<%= item.getItemId() %>">
 
@@ -229,8 +278,21 @@
 <!-- ==================== FOOTER ==================== -->
 <footer class="footer" role="contentinfo">
     <div class="container">
-        <p>&copy; 2024 FoodExpress. All rights reserved.</p>
-        <p>Fresh food, delivered with care YYY</p>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <h3>FoodExpress</h3>
+                <p>Fresh food, delivered with care</p>
+            </div>
+            <div class="footer-links">
+                <a href="#">About</a>
+                <a href="#">Contact</a>
+                <a href="#">Privacy</a>
+                <a href="#">Terms</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 FoodExpress. All rights reserved.</p>
+        </div>
     </div>
 </footer>
 

@@ -52,8 +52,8 @@
 
         <ul class="nav-menu">
             <li>
-                <a href="<%= request.getContextPath() %>/">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <a href="<%= request.getContextPath() %>/" class="nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                         <polyline points="9 22 9 12 15 12 15 22"></polyline>
                     </svg>
@@ -61,8 +61,8 @@
                 </a>
             </li>
             <li>
-                <a href="<%= request.getContextPath() %>/cart.jsp">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <a href="<%= request.getContextPath() %>/cart.jsp" class="nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="9" cy="21" r="1"></circle>
                         <circle cx="20" cy="21" r="1"></circle>
                         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -78,46 +78,30 @@
 <main>
     <section class="checkout-section">
         <div class="container">
-            <h1>Checkout</h1>
+            <h1 class="page-title">Checkout</h1>
 
             <% String error = (String) request.getAttribute("error"); %>
             <% if (error != null) { %>
             <div class="alert alert-error" role="alert">
-                <%= error %>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span><%= error %></span>
             </div>
             <% } %>
 
-            <div class="checkout-container">
-                <!-- Order Summary -->
-                <aside class="order-summary" aria-labelledby="order-summary-heading">
-                    <h2 id="order-summary-heading">Order Summary</h2>
-                    <table class="summary-table">
-                        <tbody>
-                        <% for (Cart item : cartItems) { %>
-                        <tr>
-                            <td><%= item.getItemName() %> × <%= item.getQuantity() %></td>
-                            <td>NPR <%= item.getSubtotal() %></td>
-                        </tr>
-                        <% } %>
-                        </tbody>
-                        <tfoot>
-                        <tr class="total-row">
-                            <td>Total</td>
-                            <td>NPR <%= totalPrice %></td>
-                        </tr>
-                        </tfoot>
-                    </table>
-                </aside>
-
+            <div class="checkout-grid">
                 <!-- Checkout Form -->
                 <div class="checkout-form">
-                    <h2>Delivery Information</h2>
+                    <h2 class="form-title">Delivery Information</h2>
 
                     <form action="<%= request.getContextPath() %>/checkout" method="post" id="checkoutForm">
                         <div class="form-group">
-                            <label for="customerName">
+                            <label for="customerName" class="form-label">
                                 Full Name
-                                <span style="color: #DC3545;">*</span>
+                                <span class="required">*</span>
                             </label>
                             <input type="text"
                                    id="customerName"
@@ -130,9 +114,9 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="phone">
+                            <label for="phone" class="form-label">
                                 Phone Number
-                                <span style="color: #DC3545;">*</span>
+                                <span class="required">*</span>
                             </label>
                             <input type="tel"
                                    id="phone"
@@ -144,15 +128,13 @@
                                    title="Enter a valid 10-digit phone number"
                                    autocomplete="tel"
                                    aria-required="true">
-                            <small style="color: #6C757D; font-size: 14px; display: block; margin-top: 4px;">
-                                Enter 10-digit mobile number
-                            </small>
+                            <small class="form-helper">Enter 10-digit mobile number</small>
                         </div>
 
                         <div class="form-group">
-                            <label for="address">
+                            <label for="address" class="form-label">
                                 Delivery Address
-                                <span style="color: #DC3545;">*</span>
+                                <span class="required">*</span>
                             </label>
                             <textarea id="address"
                                       name="address"
@@ -165,9 +147,9 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="paymentMethod">
+                            <label for="paymentMethod" class="form-label">
                                 Payment Method
-                                <span style="color: #DC3545;">*</span>
+                                <span class="required">*</span>
                             </label>
                             <select id="paymentMethod"
                                     name="paymentMethod"
@@ -198,6 +180,30 @@
                         </div>
                     </form>
                 </div>
+
+                <!-- Order Summary -->
+                <aside class="order-summary" aria-labelledby="order-summary-heading">
+                    <h2 id="order-summary-heading" class="summary-title">Order Summary</h2>
+
+                    <div class="summary-items">
+                        <% for (Cart item : cartItems) { %>
+                        <div class="summary-item">
+                            <div class="summary-item-info">
+                                <span class="summary-item-name"><%= item.getItemName() %></span>
+                                <span class="summary-item-qty">× <%= item.getQuantity() %></span>
+                            </div>
+                            <span class="summary-item-price">NPR <%= item.getSubtotal() %></span>
+                        </div>
+                        <% } %>
+                    </div>
+
+                    <div class="summary-divider"></div>
+
+                    <div class="summary-total">
+                        <span class="total-label">Total</span>
+                        <span class="total-amount">NPR <%= totalPrice %></span>
+                    </div>
+                </aside>
             </div>
         </div>
     </section>
@@ -206,8 +212,21 @@
 <!-- ==================== FOOTER ==================== -->
 <footer class="footer" role="contentinfo">
     <div class="container">
-        <p>&copy; 2024 FoodExpress. All rights reserved.</p>
-        <p>Fresh food, delivered with care</p>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <h3>FoodExpress</h3>
+                <p>Fresh food, delivered with care</p>
+            </div>
+            <div class="footer-links">
+                <a href="#">About</a>
+                <a href="#">Contact</a>
+                <a href="#">Privacy</a>
+                <a href="#">Terms</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 FoodExpress. All rights reserved.</p>
+        </div>
     </div>
 </footer>
 

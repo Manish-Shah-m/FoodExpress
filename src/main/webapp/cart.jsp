@@ -46,8 +46,8 @@
 
         <ul class="nav-menu">
             <li>
-                <a href="<%= request.getContextPath() %>/">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <a href="<%= request.getContextPath() %>/" class="nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                         <polyline points="9 22 9 12 15 12 15 22"></polyline>
                     </svg>
@@ -55,8 +55,8 @@
                 </a>
             </li>
             <li>
-                <a href="<%= request.getContextPath() %>/cart.jsp" class="active" aria-current="page">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <a href="<%= request.getContextPath() %>/cart.jsp" class="nav-link active" aria-current="page">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="9" cy="21" r="1"></circle>
                         <circle cx="20" cy="21" r="1"></circle>
                         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -68,8 +68,8 @@
                 </a>
             </li>
             <li>
-                <a href="<%= request.getContextPath() %>/adminLogin.jsp">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <a href="<%= request.getContextPath() %>/adminLogin.jsp" class="nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                         <circle cx="12" cy="7" r="4"></circle>
                     </svg>
@@ -84,23 +84,19 @@
 <main>
     <section class="cart-section">
         <div class="container">
-            <h1>Shopping Cart</h1>
+            <h1 class="page-title">Shopping Cart</h1>
 
             <% if (cartItems.isEmpty()) { %>
             <!-- Empty Cart State -->
-            <div class="empty-cart">
-                <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: #DEE2E6; margin: 0 auto 24px;" aria-hidden="true">
+            <div class="empty-state">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <circle cx="9" cy="21" r="1"></circle>
                     <circle cx="20" cy="21" r="1"></circle>
                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
                 </svg>
-                <p>Your cart is empty</p>
-                <p style="font-size: 14px; color: #6C757D; margin-bottom: 32px;">Start adding delicious items to your cart</p>
+                <h3>Your cart is empty</h3>
+                <p>Start adding delicious items to your cart</p>
                 <a href="<%= request.getContextPath() %>/" class="btn btn-primary">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                    </svg>
                     <span>Browse Menu</span>
                 </a>
             </div>
@@ -121,20 +117,18 @@
                     <% for (Cart item : cartItems) { %>
                     <tr>
                         <td>
-                            <div style="display: flex; align-items: center; gap: 16px;">
+                            <div class="cart-item">
                                 <img src="<%= request.getContextPath() %>/uploads/<%= item.getItemImage() %>"
                                      alt=""
                                      class="cart-item-image"
                                      loading="lazy"
                                      onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100&h=100&fit=crop&q=80'">
-                                <div>
-                                    <strong style="font-size: 16px; color: #1A1A1A;"><%= item.getItemName() %></strong>
-                                </div>
+                                <span class="cart-item-name"><%= item.getItemName() %></span>
                             </div>
                         </td>
-                        <td><span style="font-weight: 500;">NPR <%= item.getItemPrice() %></span></td>
-                        <td><span style="font-weight: 600;"><%= item.getQuantity() %></span></td>
-                        <td><strong style="color: #FF6B35;">NPR <%= item.getSubtotal() %></strong></td>
+                        <td><span class="item-price">NPR <%= item.getItemPrice() %></span></td>
+                        <td><span class="item-quantity"><%= item.getQuantity() %></span></td>
+                        <td><strong class="item-subtotal">NPR <%= item.getSubtotal() %></strong></td>
                         <td>
                             <a href="<%= request.getContextPath() %>/cart?action=remove&cartId=<%= item.getCartId() %>"
                                class="btn btn-danger btn-sm"
@@ -150,17 +144,17 @@
                     </tr>
                     <% } %>
                     </tbody>
-                    <tfoot>
-                    <tr>
-                        <td colspan="3" class="text-right"><strong>Total:</strong></td>
-                        <td><strong style="color: #FF6B35; font-size: 20px;">NPR <%= totalPrice %></strong></td>
-                        <td></td>
-                    </tr>
-                    </tfoot>
                 </table>
 
+                <div class="cart-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Total</span>
+                        <span class="summary-value">NPR <%= totalPrice %></span>
+                    </div>
+                </div>
+
                 <div class="cart-actions">
-                    <div style="display: flex; gap: 12px;">
+                    <div class="cart-actions-left">
                         <a href="<%= request.getContextPath() %>/" class="btn btn-secondary">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <line x1="19" y1="12" x2="5" y2="12"></line>
@@ -196,8 +190,21 @@
 <!-- ==================== FOOTER ==================== -->
 <footer class="footer" role="contentinfo">
     <div class="container">
-        <p>&copy; 2024 FoodExpress. All rights reserved.</p>
-        <p>Fresh food, delivered with care</p>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <h3>FoodExpress</h3>
+                <p>Fresh food, delivered with care</p>
+            </div>
+            <div class="footer-links">
+                <a href="#">About</a>
+                <a href="#">Contact</a>
+                <a href="#">Privacy</a>
+                <a href="#">Terms</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 FoodExpress. All rights reserved.</p>
+        </div>
     </div>
 </footer>
 

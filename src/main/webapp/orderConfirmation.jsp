@@ -31,91 +31,6 @@
     <meta name="description" content="Order confirmation and details.">
     <title>Order Confirmed - FoodExpress</title>
     <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css">
-    <style>
-        .confirmation-section {
-            padding: 64px 0 96px;
-        }
-        .confirmation-box {
-            max-width: 800px;
-            margin: 0 auto;
-            background: #FFFFFF;
-            padding: 48px;
-            border-radius: 12px;
-            border: 1px solid #E9ECEF;
-            text-align: center;
-        }
-        .success-icon {
-            width: 80px;
-            height: 80px;
-            background: #28A745;
-            color: white;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 24px;
-        }
-        .confirmation-box h1 {
-            font-size: 32px;
-            font-weight: 600;
-            color: #28A745;
-            margin-bottom: 12px;
-        }
-        .order-details,
-        .order-items {
-            margin: 40px 0;
-            text-align: left;
-        }
-        .order-details h2,
-        .order-items h2 {
-            font-size: 20px;
-            font-weight: 600;
-            margin-bottom: 16px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #E9ECEF;
-        }
-        .details-table {
-            width: 100%;
-        }
-        .details-table tr td {
-            padding: 12px 0;
-            border-bottom: 1px solid #F8F9FA;
-        }
-        .details-table tr td:first-child {
-            font-weight: 600;
-            color: #4A4A4A;
-            width: 40%;
-        }
-        .items-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        .items-table thead {
-            background: #F8F9FA;
-        }
-        .items-table th,
-        .items-table td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #E9ECEF;
-        }
-        .items-table tfoot {
-            background: #F8F9FA;
-        }
-        .items-table tfoot td {
-            font-weight: 600;
-            font-size: 18px;
-        }
-        .status-badge {
-            display: inline-block;
-            padding: 4px 12px;
-            background: #FFC107;
-            color: #1A1A1A;
-            border-radius: 9999px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-    </style>
 </head>
 <body>
 
@@ -130,8 +45,8 @@
 
         <ul class="nav-menu">
             <li>
-                <a href="<%= request.getContextPath() %>/">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <a href="<%= request.getContextPath() %>/" class="nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                         <polyline points="9 22 9 12 15 12 15 22"></polyline>
                     </svg>
@@ -146,63 +61,62 @@
 <main>
     <section class="confirmation-section">
         <div class="container">
-            <div class="confirmation-box">
-                <div class="success-icon" aria-hidden="true">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
+            <div class="confirmation-container">
+                <div class="success-header">
+                    <div class="success-icon" aria-hidden="true">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <h1>Order Placed Successfully!</h1>
+                    <p class="success-message">Thank you for your order. We'll deliver it to you soon.</p>
                 </div>
 
-                <h1>Order Placed Successfully!</h1>
-                <p style="font-size: 16px; color: #6C757D; margin-bottom: 40px;">
-                    Thank you for your order. We'll deliver it to you soon.
-                </p>
-
                 <!-- Order Details -->
-                <div class="order-details">
-                    <h2>Order Information</h2>
-                    <table class="details-table">
-                        <tr>
-                            <td>Order Number</td>
-                            <td>#<%= order.getOrderId() %></td>
-                        </tr>
-                        <tr>
-                            <td>Customer Name</td>
-                            <td><%= order.getCustomerName() %></td>
-                        </tr>
-                        <tr>
-                            <td>Phone Number</td>
-                            <td><%= order.getPhone() %></td>
-                        </tr>
-                        <tr>
-                            <td>Delivery Address</td>
-                            <td><%= order.getAddress() %></td>
-                        </tr>
-                        <tr>
-                            <td>Payment Method</td>
-                            <td><%= order.getPaymentMethod() %></td>
-                        </tr>
-                        <tr>
-                            <td>Order Date</td>
-                            <td><%= order.getOrderDate() %></td>
-                        </tr>
-                        <tr>
-                            <td>Status</td>
-                            <td><span class="status-badge"><%= order.getStatus() %></span></td>
-                        </tr>
-                    </table>
+                <div class="order-details-section">
+                    <h2 class="section-heading">Order Information</h2>
+                    <div class="details-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Order Number</span>
+                            <span class="detail-value">#<%= order.getOrderId() %></span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Customer Name</span>
+                            <span class="detail-value"><%= order.getCustomerName() %></span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Phone Number</span>
+                            <span class="detail-value"><%= order.getPhone() %></span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Delivery Address</span>
+                            <span class="detail-value"><%= order.getAddress() %></span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Payment Method</span>
+                            <span class="detail-value"><%= order.getPaymentMethod() %></span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Order Date</span>
+                            <span class="detail-value"><%= order.getOrderDate() %></span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Status</span>
+                            <span class="status-badge"><%= order.getStatus() %></span>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Order Items -->
-                <div class="order-items">
-                    <h2>Order Items</h2>
-                    <table class="items-table">
+                <div class="order-items-section">
+                    <h2 class="section-heading">Order Items</h2>
+                    <table class="order-table">
                         <thead>
                         <tr>
-                            <th>Item</th>
-                            <th>Quantity</th>
-                            <th>Price</th>
-                            <th>Subtotal</th>
+                            <th scope="col">Item</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Price</th>
+                            <th scope="col">Subtotal</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -215,18 +129,19 @@
                         </tr>
                         <% } %>
                         </tbody>
-                        <tfoot>
-                        <tr>
-                            <td colspan="3" class="text-right">Total Amount</td>
-                            <td style="color: #FF6B35;">NPR <%= order.getTotalPrice() %></td>
-                        </tr>
-                        </tfoot>
                     </table>
+
+                    <div class="order-total">
+                        <span class="total-label">Total Amount</span>
+                        <span class="total-amount">NPR <%= order.getTotalPrice() %></span>
+                    </div>
                 </div>
 
-                <a href="<%= request.getContextPath() %>/" class="btn btn-primary btn-lg" style="margin-top: 32px;">
-                    <span>Continue Shopping</span>
-                </a>
+                <div class="confirmation-actions">
+                    <a href="<%= request.getContextPath() %>/" class="btn btn-primary btn-lg">
+                        <span>Continue Shopping</span>
+                    </a>
+                </div>
             </div>
         </div>
     </section>
@@ -235,8 +150,21 @@
 <!-- ==================== FOOTER ==================== -->
 <footer class="footer" role="contentinfo">
     <div class="container">
-        <p>&copy; 2024 FoodExpress. All rights reserved.</p>
-        <p>Fresh food, delivered with care</p>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <h3>FoodExpress</h3>
+                <p>Fresh food, delivered with care</p>
+            </div>
+            <div class="footer-links">
+                <a href="#">About</a>
+                <a href="#">Contact</a>
+                <a href="#">Privacy</a>
+                <a href="#">Terms</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 FoodExpress. All rights reserved.</p>
+        </div>
     </div>
 </footer>
 </body>
