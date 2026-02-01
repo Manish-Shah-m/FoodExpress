@@ -29,6 +29,7 @@
         e.printStackTrace();
     }
 %>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,7 +38,598 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="Complete your order and provide delivery information.">
     <title>Checkout - FoodExpress</title>
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --clr-dark: #1a1a1a;
+            --clr-charcoal: #2d2d2d;
+            --clr-cream: #f8f5f0;
+            --clr-warm-white: #fefdfb;
+            --clr-stone: #e8e3da;
+            --clr-terracotta: #d4613a;
+            --clr-rust: #b34828;
+            --clr-clay: #8b3a21;
+            --clr-sage: #7a8b74;
+            --clr-olive: #5a6650;
+            --clr-text: #2d2d2d;
+            --clr-text-soft: #6b6b6b;
+            --clr-text-lighter: #9a9a9a;
+
+            --ff-display: 'Playfair Display', Georgia, serif;
+            --ff-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+            --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.06);
+            --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--ff-sans);
+            font-size: 16px;
+            line-height: 1.65;
+            color: var(--clr-text);
+            background-color: var(--clr-warm-white);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 32px;
+        }
+
+        /* ========== NAVBAR ========== */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(254, 253, 251, 0.85);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid rgba(212, 97, 58, 0.08);
+        }
+
+        .navbar .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 72px;
+        }
+
+        .nav-brand a {
+            text-decoration: none;
+            color: var(--clr-dark);
+        }
+
+        .nav-brand h2 {
+            font-family: var(--ff-display);
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            list-style: none;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--clr-text-soft);
+            text-decoration: none;
+            border-radius: 10px;
+            transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .nav-link:hover {
+            color: var(--clr-dark);
+            background: var(--clr-stone);
+        }
+
+        .nav-link.active {
+            color: var(--clr-dark);
+            background: var(--clr-cream);
+        }
+
+        .nav-link svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        /* ========== MAIN CONTENT ========== */
+        main {
+            padding-top: 72px;
+            min-height: 100vh;
+            background: var(--clr-warm-white);
+        }
+
+        .checkout-section {
+            padding: 64px 0 100px;
+        }
+
+        .page-header {
+            margin-bottom: 48px;
+        }
+
+        .page-title {
+            font-family: var(--ff-display);
+            font-size: 42px;
+            font-weight: 600;
+            color: var(--clr-dark);
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            font-size: 16px;
+            color: var(--clr-text-soft);
+        }
+
+        /* ========== ALERT ========== */
+        .alert {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px 20px;
+            margin-bottom: 32px;
+            border-radius: 12px;
+            font-size: 15px;
+            line-height: 1.6;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-error {
+            color: #991b1b;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+        }
+
+        .alert svg {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            margin-top: 1px;
+        }
+
+        /* ========== CHECKOUT GRID ========== */
+        .checkout-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 32px;
+            align-items: start;
+        }
+
+        /* ========== CHECKOUT FORM ========== */
+        .checkout-form {
+            background: #fff;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            box-shadow: var(--shadow-card);
+            padding: 32px;
+        }
+
+        .form-title {
+            font-family: var(--ff-display);
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--clr-dark);
+            letter-spacing: -0.01em;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--clr-text);
+            margin-bottom: 8px;
+        }
+
+        .required {
+            color: var(--clr-terracotta);
+            margin-left: 2px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px 16px;
+            font-family: inherit;
+            font-size: 15px;
+            color: var(--clr-text);
+            background-color: #fff;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            outline: none;
+            transition: all 200ms ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--clr-terracotta);
+            background: var(--clr-warm-white);
+            box-shadow: 0 0 0 3px rgba(212, 97, 58, 0.08);
+        }
+
+        .form-control::placeholder {
+            color: var(--clr-text-lighter);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        .form-helper {
+            display: block;
+            margin-top: 6px;
+            font-size: 13px;
+            color: var(--clr-text-soft);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        /* ========== ORDER SUMMARY (SIDEBAR) ========== */
+        .order-summary {
+            position: sticky;
+            top: 96px;
+            background: #fff;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+        }
+
+        .summary-title {
+            font-family: var(--ff-display);
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--clr-dark);
+            letter-spacing: -0.01em;
+            padding: 24px 28px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .summary-items {
+            padding: 24px 28px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            gap: 16px;
+            padding-bottom: 16px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .summary-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .summary-item-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .summary-item-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--clr-dark);
+        }
+
+        .summary-item-qty {
+            font-size: 13px;
+            color: var(--clr-text-soft);
+        }
+
+        .summary-item-price {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--clr-dark);
+            white-space: nowrap;
+        }
+
+        .summary-divider {
+            height: 1px;
+            background: rgba(0, 0, 0, 0.06);
+            margin: 0 28px;
+        }
+
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 28px;
+        }
+
+        .total-label {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--clr-dark);
+        }
+
+        .total-amount {
+            font-family: var(--ff-display);
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--clr-dark);
+            letter-spacing: -0.01em;
+        }
+
+        /* ========== BUTTONS ========== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 16px 32px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 200ms ease;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            color: #fff;
+            background: var(--clr-terracotta);
+            box-shadow: 0 1px 3px rgba(212, 97, 58, 0.12);
+            flex: 1;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--clr-rust);
+            box-shadow: 0 2px 6px rgba(212, 97, 58, 0.16);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 1px 3px rgba(212, 97, 58, 0.12);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            color: var(--clr-text);
+            background: #fff;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-secondary:hover {
+            background: var(--clr-cream);
+            border-color: rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(0);
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* ========== FOOTER ========== */
+        .footer {
+            padding: 64px 0 32px;
+            background: var(--clr-dark);
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 40px;
+            margin-bottom: 48px;
+            padding-bottom: 48px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .footer-brand h3 {
+            font-family: var(--ff-display);
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .footer-brand p {
+            font-size: 15px;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 32px;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            font-size: 15px;
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            transition: color 180ms ease;
+        }
+
+        .footer-links a:hover {
+            color: #fff;
+        }
+
+        .footer-bottom {
+            text-align: center;
+        }
+
+        .footer-bottom p {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 1024px) {
+            .checkout-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .order-summary {
+                position: static;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 20px;
+            }
+
+            .navbar .container {
+                height: 64px;
+            }
+
+            .nav-brand h2 {
+                font-size: 19px;
+            }
+
+            .nav-link span {
+                display: none;
+            }
+
+            .nav-link {
+                padding: 10px 14px;
+            }
+
+            main {
+                padding-top: 64px;
+            }
+
+            .page-title {
+                font-size: 32px;
+            }
+
+            .checkout-section {
+                padding: 48px 0 80px;
+            }
+
+            .checkout-form {
+                padding: 24px;
+            }
+
+            .form-title {
+                font-size: 20px;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .form-actions .btn {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .page-title {
+                font-size: 28px;
+            }
+
+            .checkout-form {
+                padding: 20px;
+            }
+
+            .summary-title,
+            .summary-items,
+            .summary-total {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+
+            .total-amount {
+                font-size: 24px;
+            }
+        }
+
+        /* ========== ANIMATIONS ========== */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .checkout-grid {
+            animation: fadeIn 0.4s ease forwards;
+        }
+    </style>
 </head>
 <body>
 
@@ -78,7 +670,10 @@
 <main>
     <section class="checkout-section">
         <div class="container">
-            <h1 class="page-title">Checkout</h1>
+            <div class="page-header">
+                <h1 class="page-title">Checkout</h1>
+                <p class="page-subtitle">Complete your order by providing delivery information</p>
+            </div>
 
             <% String error = (String) request.getAttribute("error"); %>
             <% if (error != null) { %>
@@ -190,7 +785,7 @@
                         <div class="summary-item">
                             <div class="summary-item-info">
                                 <span class="summary-item-name"><%= item.getItemName() %></span>
-                                <span class="summary-item-qty">× <%= item.getQuantity() %></span>
+                                <span class="summary-item-qty">Quantity: <%= item.getQuantity() %></span>
                             </div>
                             <span class="summary-item-price">NPR <%= item.getSubtotal() %></span>
                         </div>
@@ -215,7 +810,7 @@
         <div class="footer-content">
             <div class="footer-brand">
                 <h3>FoodExpress</h3>
-                <p>Fresh food, delivered with care</p>
+                <p>Food that feels like home</p>
             </div>
             <div class="footer-links">
                 <a href="#">About</a>
@@ -230,7 +825,6 @@
     </div>
 </footer>
 
-<script src="<%= request.getContextPath() %>/js/app.js"></script>
 <script>
     // Phone number input validation
     document.getElementById('phone').addEventListener('input', function(e) {
