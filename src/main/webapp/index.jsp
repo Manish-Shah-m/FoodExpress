@@ -108,7 +108,7 @@
                 <span>Fresh Food Delivered Daily</span>
             </div>
 
-            <h1>Order Food Online from Your Favorite Restaurants</h1>
+            <h1>Order Food Online </h1>
             <p class="hero-subtitle">Fresh ingredients delivered to your door. Fast, reliable, and delicious.</p>
 
             <form action="<%= request.getContextPath() %>/" method="get" class="search-form" role="search">
@@ -117,7 +117,7 @@
                         <circle cx="11" cy="11" r="8"></circle>
                         <path d="m21 21-4.35-4.35"></path>
                     </svg>
-                    <label for="search" class="sr-only">Search for dishes or restaurants</label>
+<%--                    <label for="search" class="sr-only">Search for dishes or restaurants</label>--%>
                     <input
                             type="search"
                             id="search"
@@ -299,3 +299,11 @@
 <script src="<%= request.getContextPath() %>/js/app.js"></script>
 </body>
 </html>
+
+
+<%--background: linear-gradient(--%>
+<%--to bottom,--%>
+<%--rgba(0, 0, 0, 0.7) 0%,--%>
+<%--rgba(0, 0, 0, 0.5) 50%,--%>
+<%--rgba(0, 0, 0, 0.7) 100%--%>
+<%--);--%>
