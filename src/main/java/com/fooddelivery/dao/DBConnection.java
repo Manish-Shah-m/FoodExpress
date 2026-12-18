@@ -6,10 +6,13 @@ import java.sql.SQLException;
 
 public class DBConnection {
 
-    // *** CHANGE DB_PASSWORD TO YOUR MYSQL PASSWORD ***
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/food_delivery_db?useSSL=false&serverTimezone=UTC";
-    private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "MANISH@S1";  // PUT YOUR MYSQL PASSWORD HERE
+    private static final com.fooddelivery.util.Environment ENVIRONMENT =
+            com.fooddelivery.util.Environment.getInstance();
+    private static final String DB_URL = ENVIRONMENT.getOrDefault(
+            "DB_URL",
+            "jdbc:mysql://localhost:3306/food_delivery_db?useSSL=false&serverTimezone=UTC");
+    private static final String DB_USER = ENVIRONMENT.getOrDefault("DB_USER", "root");
+    private static final String DB_PASSWORD = ENVIRONMENT.getOrDefault("DB_PASSWORD", "MANISH@S1");
     private static final String DB_DRIVER = "com.mysql.cj.jdbc.Driver";
 
     static {

@@ -12,6 +12,11 @@ public class FoodItem {
     private String image;
     private Timestamp createdAt;
     private Timestamp updatedAt;
+    private String ingredients;
+    private String dietaryClassification;
+    private String spiceLevel;
+    private boolean available;
+    private String customizations;
 
     public FoodItem() {
     }
@@ -96,4 +101,15 @@ public class FoodItem {
     public void setUpdatedAt(Timestamp updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    public String getIngredients() { return ingredients; }
+    public void setIngredients(String ingredients) { this.ingredients = ingredients; }
+    public String getDietaryClassification() { return dietaryClassification; }
+    public void setDietaryClassification(String dietaryClassification) { this.dietaryClassification = dietaryClassification; }
+    public String getSpiceLevel() { return spiceLevel; }
+    public void setSpiceLevel(String spiceLevel) { this.spiceLevel = spiceLevel; }
+    public boolean isAvailable() { return available; }
+    public void setAvailable(boolean available) { this.available = available; }
+    public String getCustomizations() { return customizations; }
+    public void setCustomizations(String customizations) { this.customizations = customizations; }
 }

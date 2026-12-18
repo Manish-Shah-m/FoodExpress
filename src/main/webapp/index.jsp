@@ -31,7 +31,9 @@
         }
 
         categories = foodItemDAO.getAllCategories();
-        cartCount = cartDAO.getCartItemCount(session.getId());
+        Object cartKeyValue = session.getAttribute("cartKey");
+        String cartKey = cartKeyValue instanceof String ? (String) cartKeyValue : session.getId();
+        cartCount = cartDAO.getCartItemCount(cartKey);
     } catch (Exception e) {
         e.printStackTrace();
     }
@@ -1786,6 +1788,13 @@
                     <span>Admin</span>
                 </a>
             </li>
+            <% if (session.getAttribute("customer") != null) { %>
+            <li><a href="<%= request.getContextPath() %>/profile.jsp" class="nav-link">Profile</a></li>
+            <li><a href="<%= request.getContextPath() %>/auth?action=logout" class="nav-link">Logout</a></li>
+            <% } else { %>
+            <li><a href="<%= request.getContextPath() %>/login.jsp" class="nav-link">Login</a></li>
+            <li><a href="<%= request.getContextPath() %>/login.jsp?mode=register" class="nav-link">Register</a></li>
+            <% } %>
         </ul>
     </div>
 </nav>
@@ -1950,7 +1959,7 @@
                 <% } else { %>
                 <div class="food-grid" id="food-grid">
                     <% for (FoodItem item : foodItems) { %>
-                    <article class="food-card">
+                    <article class="food-card" id="food-item-<%= item.getItemId() %>" style="scroll-margin-top: 100px;">
                         <div class="food-image">
                             <img src="<%= request.getContextPath() %>/uploads/<%= item.getImage() %>"
                                  alt="<%= item.getName() %>"
@@ -2133,6 +2142,161 @@
 
 <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
+<style>
+.ai-launcher{position:fixed;right:24px;bottom:24px;width:60px;height:60px;border-radius:50%;border:0;background:linear-gradient(145deg,#e8784e,#b94a2c);box-shadow:0 10px 28px rgba(180,74,44,.34);cursor:pointer;z-index:1200;display:grid;place-items:center}
+.ai-launcher svg{width:39px;height:39px}
+.ai-panel{position:fixed;right:24px;bottom:96px;width:min(390px,calc(100vw - 32px));height:min(580px,calc(100vh - 130px));background:#fff;border:1px solid #e8e3da;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.18);display:none;flex-direction:column;overflow:hidden;z-index:1200}
+.ai-panel.open{display:flex}
+.ai-header{padding:14px 16px;background:#2d2d2d;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.ai-brand{display:flex;align-items:center;gap:10px}
+.ai-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#d4613a}
+.ai-brand-mark svg{width:30px;height:30px}
+.ai-brand strong{display:block}.ai-header button{border:0;background:transparent;color:#fff;cursor:pointer}
+.ai-messages{flex:1;overflow:auto;padding:14px;background:#fefdfb}
+.ai-msg{max-width:96%;margin:8px 0;padding:10px 12px;border-radius:12px;white-space:pre-wrap;font-size:14px}
+.ai-msg.user{margin-left:auto;background:#d4613a;color:#fff}
+.ai-msg.assistant{background:#f1ede6}
+.ai-msg.assistant a{color:#9e3f27;text-decoration:underline;text-underline-offset:2px}
+.ai-prompts{display:flex;gap:6px;padding:8px;overflow-x:auto}
+.ai-prompts button{border:1px solid #ddd;background:#fff;border-radius:999px;padding:7px 10px;white-space:nowrap;cursor:pointer}
+.ai-input{display:flex;border-top:1px solid #eee;padding:10px}
+.ai-input input{flex:1;border:1px solid #ddd;border-radius:999px;padding:10px 12px;outline:none}
+.ai-input button{border:0;background:#d4613a;color:#fff;border-radius:50%;width:42px;margin-left:8px;cursor:pointer}
+.ai-typing{font-size:12px;color:#777;padding:0 14px 8px}
+.ai-retry{color:#b34828;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer}
+.ai-item-actions{display:grid;gap:8px;margin-top:10px}
+.ai-item-action{display:grid;grid-template-columns:minmax(0,1fr) 58px auto;align-items:center;gap:7px}
+.ai-item-name{min-width:0;overflow-wrap:anywhere;font-weight:700}
+.ai-item-quantity{width:58px;padding:7px 4px;border:1px solid #d8d0c7;border-radius:7px}
+.ai-item-add{border:0;border-radius:7px;background:#d4613a;color:#fff;padding:8px 10px;font-weight:700;cursor:pointer}
+.ai-item-add:disabled{opacity:.6;cursor:wait}
+.ai-item-status{grid-column:1/-1;min-height:0;color:#6b6b6b;font-size:12px}
+@media(max-width:600px){.ai-launcher{right:16px;bottom:16px}.ai-panel{right:16px;bottom:86px}.ai-item-action{grid-template-columns:minmax(0,1fr) 54px auto;gap:5px}.ai-item-add{padding:8px 7px}}
+</style>
+<section class="ai-panel" id="aiPanel" aria-label="FoodExpress AI chatbot">
+    <header class="ai-header"><div class="ai-brand"><span class="ai-brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="25" cy="26" r="13" fill="none" stroke="#fff8f0" stroke-width="2.5"/><circle cx="25" cy="26" r="7" fill="none" stroke="#f6c36a" stroke-width="2"/><path d="M8 8v9m-4-9v5a4 4 0 0 0 8 0V8m-4 9v22M39 11c0-4-2-7-4-7s-4 3-4 7c0 3 2 5 4 5s4-2 4-5Zm-4 5v23" fill="none" stroke="#fff8f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 3c.8 4.7 2.3 6.2 7 7-4.7.8-6.2 2.3-7 7-.8-4.7-2.3-6.2-7-7 4.7-.8 6.2-2.3 7-7Z" fill="#f6c36a"/></svg></span><div><strong>FoodExpress AI</strong><small>Your ordering assistant</small></div></div><div><button id="aiClear" title="New chat">New chat</button><button id="aiClose" title="Close">×</button></div></header>
+    <div class="ai-messages" id="aiMessages"><div class="ai-msg assistant">Hi! I'm FoodExpress AI. I can help you discover delicious meals and manage your cart. What are you craving today?</div></div>
+    <div class="ai-prompts"><button>Find something spicy</button><button>Vegetarian options</button><button>Meals under Rs. 400</button><button>Popular dishes</button></div>
+    <div class="ai-typing" id="aiTyping"></div>
+    <div class="ai-input"><input id="aiInput" maxlength="500" placeholder="Ask FoodExpress AI..." aria-label="Chat message"><button id="aiSend" aria-label="Send">→</button></div>
+</section>
+<button class="ai-launcher" id="aiLauncher" aria-label="Open FoodExpress AI">
+    <svg viewBox="0 0 48 48" role="img" aria-hidden="true">
+        <circle cx="25" cy="26" r="13" fill="none" stroke="#fff8f0" stroke-width="2.5"/>
+        <circle cx="25" cy="26" r="7" fill="none" stroke="#f6c36a" stroke-width="2"/>
+        <path d="M8 8v9m-4-9v5a4 4 0 0 0 8 0V8m-4 9v22M39 11c0-4-2-7-4-7s-4 3-4 7c0 3 2 5 4 5s4-2 4-5Zm-4 5v23" fill="none" stroke="#fff8f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M24 3c.8 4.7 2.3 6.2 7 7-4.7.8-6.2 2.3-7 7-.8-4.7-2.3-6.2-7-7 4.7-.8 6.2-2.3 7-7Z" fill="#f6c36a"/>
+    </svg>
+</button>
+<script>
+(function(){
+ const panel=document.getElementById('aiPanel'), launcher=document.getElementById('aiLauncher'), close=document.getElementById('aiClose');
+ const messages=document.getElementById('aiMessages'), input=document.getElementById('aiInput'), send=document.getElementById('aiSend'), typing=document.getElementById('aiTyping');
+ const chatContext='<%= request.getContextPath() %>';
+ launcher.onclick=()=>panel.classList.toggle('open'); close.onclick=()=>panel.classList.remove('open');
+ function appendMenuNames(parent,text,recommendations){
+   const lower=text.toLowerCase(),matches=[];
+   (recommendations||[]).forEach(item=>{
+     const name=item.name.toLowerCase();
+     let from=0,at;
+     while((at=lower.indexOf(name,from))!==-1){
+       matches.push({start:at,end:at+name.length,item:item});
+       from=at+name.length;
+     }
+   });
+   matches.sort((a,b)=>a.start-b.start||(b.end-b.start)-(a.end-a.start));
+   let cursor=0;
+   matches.forEach(match=>{
+     if(match.start<cursor)return;
+     parent.appendChild(document.createTextNode(text.slice(cursor,match.start)));
+     const strong=document.createElement('strong');
+     const link=document.createElement('a');link.textContent=text.slice(match.start,match.end);
+     link.href=chatContext+'/#food-item-'+encodeURIComponent(match.item.itemId);
+     strong.appendChild(link);parent.appendChild(strong);cursor=match.end;
+   });
+   if(cursor<text.length)parent.appendChild(document.createTextNode(text.slice(cursor)));
+ }
+ function addItemActions(parent,items){
+   const unique=Array.from(new Map((items||[]).filter(item=>item&&item.itemId&&item.name).map(item=>[item.itemId,item])).values());
+   if(!unique.length)return;
+   const actions=document.createElement('div');actions.className='ai-item-actions';
+   unique.forEach(item=>{
+     const row=document.createElement('div');row.className='ai-item-action';
+     const name=document.createElement('a');name.className='ai-item-name';name.textContent=item.name;
+     name.href=chatContext+'/#food-item-'+encodeURIComponent(item.itemId);
+     const quantity=document.createElement('input');quantity.className='ai-item-quantity';
+     quantity.type='number';quantity.min='1';quantity.max='10';
+     quantity.value=String(Math.min(10,Math.max(1,Number(item.quantity)||1)));
+     quantity.setAttribute('aria-label','Quantity for '+item.name);
+     const button=document.createElement('button');button.className='ai-item-add';button.type='button';button.textContent='Add to cart';
+     const status=document.createElement('span');status.className='ai-item-status';status.setAttribute('role','status');
+     button.addEventListener('click',async()=>{
+       const count=parseInt(quantity.value,10);
+       if(!Number.isInteger(count)||count<1||count>10){status.textContent='Choose a quantity from 1 to 10.';return;}
+       button.disabled=true;button.textContent='Adding...';status.textContent='';
+       try{
+         const body=new URLSearchParams({action:'add',itemId:String(item.itemId),quantity:String(count)});
+         const response=await fetch(chatContext+'/cart',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},body:body.toString()});
+         const result=await response.json();
+         if(!response.ok||!result.success)throw new Error(result.message||'Could not add that item.');
+         const badge=document.getElementById('cart-badge');
+         if(badge&&result.count!==undefined){badge.textContent=result.count;badge.style.display=result.count>0?'':'none';}
+         button.textContent='Added';
+         status.textContent=item.name+' added to your cart.';
+         setTimeout(()=>{button.textContent='Add to cart';},1200);
+       }catch(error){button.textContent='Add to cart';status.textContent=error.message||'Could not add that item. Please try again.';}
+       finally{button.disabled=false;}
+     });
+     row.appendChild(name);row.appendChild(quantity);row.appendChild(button);row.appendChild(status);actions.appendChild(row);
+   });
+   parent.appendChild(actions);
+ }
+ function add(text,who,recommendations,actionItems){
+   const el=document.createElement('div');el.className='ai-msg '+who;
+   if(who!=='assistant'){el.textContent=text;}
+   else{
+     const parts=String(text).split(/(\*\*[\s\S]+?\*\*)/g);
+     parts.forEach(part=>{
+       if(part.startsWith('**')&&part.endsWith('**')){
+         const strong=document.createElement('strong');
+         appendMenuNames(strong,part.slice(2,-2),recommendations);
+         el.appendChild(strong);
+       }else appendMenuNames(el,part,recommendations);
+     });
+     addItemActions(el,actionItems);
+   }
+   messages.appendChild(el);messages.scrollTop=messages.scrollHeight;
+ }
+ async function sendMessage(text){
+   if(!text.trim())return; add(text,'user');input.value='';typing.textContent='FoodExpress AI is typing...';send.disabled=true;
+   try{
+     const body=new URLSearchParams();body.set('message',text);
+     const res=await fetch(chatContext+'/chat',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
+     const data=await res.json();typing.textContent='';
+     const actionItems=data.data&&!data.data.cartAdded
+       ?(data.data.requiresConfirmation?data.data.items:data.data.recommendations):[];
+     const recommendations=data.data&&(data.data.recommendations||actionItems);
+     add(data.message||'I could not process that request.','assistant',recommendations,actionItems);
+     if(data.data&&data.data.loginRequired){
+       const link=document.createElement('a');link.href=chatContext+'/login.jsp';link.textContent='Sign in';messages.lastChild.appendChild(document.createTextNode(' '));messages.lastChild.appendChild(link);
+     }
+     if(data.data&&data.data.cartAdded){
+       const badge=document.getElementById('cart-badge');
+       if(badge){badge.textContent=data.data.cartCount;badge.style.display=data.data.cartCount>0?'':'none';}
+       document.dispatchEvent(new CustomEvent('cartUpdated'));
+     }
+   }catch(e){typing.textContent='';const el=document.createElement('div');el.className='ai-msg assistant';el.innerHTML='The AI service is temporarily unavailable. <button class="ai-retry" type="button">Retry</button>';el.querySelector('button').onclick=()=>sendMessage(text);messages.appendChild(el);}
+   finally{send.disabled=false;}
+ }
+ send.onclick=()=>sendMessage(input.value);input.onkeydown=e=>{if(e.key==='Enter')sendMessage(input.value)};
+ document.querySelectorAll('.ai-prompts button').forEach(b=>b.onclick=()=>sendMessage(b.textContent));
+ document.getElementById('aiClear').onclick=()=>{
+   fetch(chatContext+'/chat?action=clear',{method:'POST'}).catch(()=>{});
+   messages.innerHTML='<div class="ai-msg assistant">New chat started. What are you craving today?</div>';
+ };
+})();
+</script>
+
 <script>
     (function() {
         'use strict';
@@ -2314,16 +2478,6 @@
             }, 100);
         }
 
-        // ========== ADD TO CART ==========
-        var cartForms = document.querySelectorAll('.add-to-cart-form');
-        cartForms.forEach(function(form) {
-            form.addEventListener('submit', function() {
-                var button = form.querySelector('button[type="submit"]');
-                button.classList.add('loading');
-                button.disabled = true;
-            });
-        });
-
         // ========== SMOOTH REVEAL ON SCROLL ==========
         function initScrollReveal() {
             var foodCards = document.querySelectorAll('.food-card');
@@ -2353,6 +2507,69 @@
         }
 
     })();
+</script>
+
+<script>
+(function(){
+    function showCartToast(message,type){
+        var container=document.getElementById('toast-container');
+        if(!container)return;
+        var toast=document.createElement('div');
+        toast.className='toast toast-'+type;
+        var text=document.createElement('span');
+        text.textContent=message;
+        toast.appendChild(text);
+        container.insertBefore(toast,container.firstChild);
+        toast.offsetHeight;
+        requestAnimationFrame(function(){toast.classList.add('show');});
+        setTimeout(function(){
+            toast.classList.remove('show');
+            toast.classList.add('hide');
+            setTimeout(function(){if(toast.parentNode)toast.parentNode.removeChild(toast);},400);
+        },3000);
+    }
+
+    document.addEventListener('submit',async function(event){
+        var form=event.target;
+        if(!form.matches||!form.matches('.add-to-cart-form'))return;
+        event.preventDefault();
+        var button=form.querySelector('button[type="submit"]');
+        var buttonText=button.querySelector('span');
+        button.disabled=true;
+        if(buttonText)buttonText.textContent='Adding...';
+        try{
+            var body=new URLSearchParams();
+            new FormData(form).forEach(function(value,key){body.append(key,String(value));});
+            var response=await fetch(form.getAttribute('action'),{
+                method:'POST',
+                body:body.toString(),
+                headers:{
+                    'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With':'XMLHttpRequest'
+                }
+            });
+            var contentType=response.headers.get('content-type')||'';
+            if(contentType.indexOf('application/json')===-1){
+                throw new Error('The cart returned an unexpected page. Refresh and try again.');
+            }
+            var result=await response.json();
+            if(!response.ok||!result.success)throw new Error(result.message||'Could not add item.');
+            var badge=document.getElementById('cart-badge');
+            if(badge&&result.count!==undefined){
+                badge.textContent=result.count;
+                badge.style.display=result.count>0?'':'none';
+            }
+            showCartToast(result.message,'success');
+            var quantity=form.querySelector('input[name="quantity"]');
+            if(quantity)quantity.value='1';
+        }catch(error){
+            showCartToast(error.message||'Could not add item. Please try again.','error');
+        }finally{
+            button.disabled=false;
+            if(buttonText)buttonText.textContent='Add to Cart';
+        }
+    },true);
+})();
 </script>
 
 </body>

@@ -15,7 +15,7 @@ public class CartDAO {
     public boolean addToCart(Cart cart) {
         // Check if item already exists in cart
         if (isItemInCart(cart.getSessionId(), cart.getItemId())) {
-            return updateCartQuantity(cart.getSessionId(), cart.getItemId(), cart.getQuantity());
+            return incrementCartQuantity(cart.getSessionId(), cart.getItemId(), cart.getQuantity());
         }
 
         String query = "INSERT INTO Cart (session_id, item_id, quantity) VALUES (?, ?, ?)";
@@ -55,7 +55,7 @@ public class CartDAO {
         return false;
     }
 
-    private boolean updateCartQuantity(String sessionId, int itemId, int additionalQuantity) {
+    private boolean incrementCartQuantity(String sessionId, int itemId, int additionalQuantity) {
         String query = "UPDATE Cart SET quantity = quantity + ? WHERE session_id = ? AND item_id = ?";
 
         try (Connection conn = DBConnection.getConnection();
@@ -68,6 +68,20 @@ public class CartDAO {
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "Error updating cart quantity", e);
+            return false;
+        }
+    }
+
+    public boolean setCartQuantity(String cartKey, int cartId, int quantity) {
+        String query = "UPDATE Cart SET quantity = ? WHERE cart_id = ? AND session_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setInt(1, quantity);
+            stmt.setInt(2, cartId);
+            stmt.setString(3, cartKey);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error setting cart item quantity", e);
             return false;
         }
     }
@@ -120,6 +134,32 @@ public class CartDAO {
             return false;
         }
     }
+
+        public boolean removeFromCart(int cartId, String cartKey) {
+            String query = "DELETE FROM Cart WHERE cart_id = ? AND session_id = ?";
+            try (Connection conn = DBConnection.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(query)) {
+                stmt.setInt(1, cartId);
+                stmt.setString(2, cartKey);
+                return stmt.executeUpdate() > 0;
+            } catch (SQLException e) {
+                LOGGER.log(Level.SEVERE, "Error removing owned cart item", e);
+                return false;
+            }
+        }
+
+        public boolean removeCartItem(String cartKey, int itemId) {
+            try (Connection conn = DBConnection.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(
+                         "DELETE FROM Cart WHERE session_id = ? AND item_id = ?")) {
+                stmt.setString(1, cartKey);
+                stmt.setInt(2, itemId);
+                return stmt.executeUpdate() > 0;
+            } catch (SQLException e) {
+                LOGGER.log(Level.SEVERE, "Error removing cart item", e);
+                return false;
+            }
+        }
 
     public boolean clearCart(String sessionId) {
         String query = "DELETE FROM Cart WHERE session_id = ?";

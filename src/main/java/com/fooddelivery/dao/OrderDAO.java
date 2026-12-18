@@ -14,7 +14,18 @@ public class OrderDAO {
     private static final Logger LOGGER = Logger.getLogger(OrderDAO.class.getName());
 
     public int createOrder(Order order, List<OrderDetail> orderDetails) {
-        String orderQuery = "INSERT INTO Orders (customer_name, address, phone, total_price, payment_method) VALUES (?, ?, ?, ?, ?)";
+        return createOrder(order, orderDetails, null);
+    }
+
+    public int createOrder(Order order, List<OrderDetail> orderDetails, Integer userId) {
+        if (userId == null) {
+            return createOrderRaw(order, orderDetails, null);
+        }
+        return createOrderRaw(order, orderDetails, userId);
+    }
+
+    private int createOrderRaw(Order order, List<OrderDetail> orderDetails, Integer userId) {
+        String orderQuery = "INSERT INTO Orders (customer_name, address, phone, total_price, payment_method, user_id) VALUES (?, ?, ?, ?, ?, ?)";
         String detailQuery = "INSERT INTO OrderDetails (order_id, item_id, quantity, price) VALUES (?, ?, ?, ?)";
 
         Connection conn = null;
@@ -33,6 +44,8 @@ public class OrderDAO {
             orderStmt.setString(3, order.getPhone());
             orderStmt.setBigDecimal(4, order.getTotalPrice());
             orderStmt.setString(5, order.getPaymentMethod());
+            if (userId == null) orderStmt.setNull(6, Types.INTEGER);
+            else orderStmt.setInt(6, userId);
 
             int rowsAffected = orderStmt.executeUpdate();
 
@@ -91,6 +104,21 @@ public class OrderDAO {
         return orders;
     }
 
+    public List<Order> getOrdersByUser(int userId) {
+        List<Order> orders = new ArrayList<>();
+        String query = "SELECT * FROM Orders WHERE user_id = ? ORDER BY order_date DESC";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setInt(1, userId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) orders.add(mapResultSetToOrder(rs));
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error fetching customer orders", e);
+        }
+        return orders;
+    }
+
     public Order getOrderById(int orderId) {
         String query = "SELECT * FROM Orders WHERE order_id = ?";
 
@@ -112,27 +140,31 @@ public class OrderDAO {
     }
 
     public List<OrderDetail> getOrderDetails(int orderId) {
-        List<OrderDetail> orderDetails = new ArrayList<>();
         String query = "SELECT od.*, f.name, f.image FROM OrderDetails od " +
                 "JOIN FoodItem f ON od.item_id = f.item_id " +
                 "WHERE od.order_id = ?";
+        return loadOrderDetails(query, orderId, null);
+    }
 
+    public List<OrderDetail> getOrderDetailsForUser(int orderId, int userId) {
+        String query = "SELECT od.*, f.name, f.image FROM OrderDetails od " +
+                "JOIN FoodItem f ON od.item_id = f.item_id " +
+                "JOIN Orders o ON o.order_id = od.order_id " +
+                "WHERE od.order_id = ? AND o.user_id = ?";
+        return loadOrderDetails(query, orderId, userId);
+    }
+
+    private List<OrderDetail> loadOrderDetails(String query, int orderId, Integer userId) {
+        List<OrderDetail> orderDetails = new ArrayList<>();
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(query)) {
 
             stmt.setInt(1, orderId);
+            if (userId != null) stmt.setInt(2, userId);
 
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    OrderDetail detail = new OrderDetail();
-                    detail.setOrderDetailId(rs.getInt("order_detail_id"));
-                    detail.setOrderId(rs.getInt("order_id"));
-                    detail.setItemId(rs.getInt("item_id"));
-                    detail.setQuantity(rs.getInt("quantity"));
-                    detail.setPrice(rs.getBigDecimal("price"));
-                    detail.setItemName(rs.getString("name"));
-                    detail.setItemImage(rs.getString("image"));
-                    orderDetails.add(detail);
+                    orderDetails.add(mapResultSetToOrderDetail(rs));
                 }
             }
         } catch (SQLException e) {
@@ -140,6 +172,18 @@ public class OrderDAO {
         }
 
         return orderDetails;
+    }
+
+    private OrderDetail mapResultSetToOrderDetail(ResultSet rs) throws SQLException {
+        OrderDetail detail = new OrderDetail();
+        detail.setOrderDetailId(rs.getInt("order_detail_id"));
+        detail.setOrderId(rs.getInt("order_id"));
+        detail.setItemId(rs.getInt("item_id"));
+        detail.setQuantity(rs.getInt("quantity"));
+        detail.setPrice(rs.getBigDecimal("price"));
+        detail.setItemName(rs.getString("name"));
+        detail.setItemImage(rs.getString("image"));
+        return detail;
     }
 
     public boolean updateOrderStatus(int orderId, String status) {

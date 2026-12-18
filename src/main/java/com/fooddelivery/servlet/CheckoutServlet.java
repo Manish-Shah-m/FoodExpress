@@ -54,7 +54,7 @@ public class CheckoutServlet extends HttpServlet {
             }
 
             HttpSession session = request.getSession(true);
-            String sessionId = session.getId();
+            String sessionId = getCartKey(session);
 
             List<Cart> cartItems = cartDAO.getCartItems(sessionId);
 
@@ -82,7 +82,10 @@ public class CheckoutServlet extends HttpServlet {
             }
 
             // Save order
-            int orderId = orderDAO.createOrder(order, orderDetails);
+            Integer customerId = (Integer) session.getAttribute("customerId");
+            int orderId = customerId == null
+                    ? orderDAO.createOrder(order, orderDetails)
+                    : orderDAO.createOrder(order, orderDetails, customerId);
 
             if (orderId > 0) {
                 // Clear cart
@@ -113,5 +116,10 @@ public class CheckoutServlet extends HttpServlet {
 
     private boolean isNullOrEmpty(String str) {
         return str == null || str.trim().isEmpty();
+    }
+
+    private String getCartKey(HttpSession session) {
+        Object key = session.getAttribute("cartKey");
+        return key instanceof String ? (String) key : session.getId();
     }
 }

@@ -8,7 +8,8 @@
     response.setDateHeader("Expires", 0);
 
     CartDAO cartDAO = new CartDAO();
-    String sessionId = session.getId();
+    Object cartKeyValue = session.getAttribute("cartKey");
+    String sessionId = cartKeyValue instanceof String ? (String) cartKeyValue : session.getId();
     List<Cart> cartItems = new ArrayList<>();
     BigDecimal totalPrice = BigDecimal.ZERO;
 
@@ -340,6 +341,20 @@
         .cart-item-quantity strong {
             color: var(--clr-dark);
             font-weight: 600;
+        }
+
+        .cart-quantity-form {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cart-quantity-input {
+            width: 68px;
+            padding: 7px 8px;
+            border: 1px solid var(--clr-stone);
+            border-radius: 8px;
+            font: inherit;
         }
 
         .cart-item-footer {
@@ -755,6 +770,13 @@
                     <span>Admin</span>
                 </a>
             </li>
+            <% if (session.getAttribute("customer") != null) { %>
+            <li><a href="<%= request.getContextPath() %>/profile.jsp" class="nav-link">Profile</a></li>
+            <li><a href="<%= request.getContextPath() %>/auth?action=logout" class="nav-link">Logout</a></li>
+            <% } else { %>
+            <li><a href="<%= request.getContextPath() %>/login.jsp" class="nav-link">Login</a></li>
+            <li><a href="<%= request.getContextPath() %>/login.jsp?mode=register" class="nav-link">Register</a></li>
+            <% } %>
         </ul>
     </div>
 </nav>
@@ -802,6 +824,11 @@
                     <div class="cart-items-header">
                         <h3>Your Items</h3>
                     </div>
+                    <% if ("true".equals(request.getParameter("updated"))) { %>
+                    <p role="status">Cart quantity updated.</p>
+                    <% } else if (request.getParameter("error") != null) { %>
+                    <p role="alert">Could not update the cart. Use a quantity from 1 to 10 and try again.</p>
+                    <% } %>
                     <div class="cart-items-list">
                         <% for (Cart item : cartItems) { %>
                         <div class="cart-item">
@@ -821,7 +848,15 @@
                                         <strong>NPR <%= item.getItemPrice() %></strong> each
                                     </div>
                                     <div class="cart-item-quantity">
-                                        Quantity: <strong><%= item.getQuantity() %></strong>
+                                        <form action="<%= request.getContextPath() %>/cart" method="post" class="cart-quantity-form">
+                                            <input type="hidden" name="action" value="update">
+                                            <input type="hidden" name="cartId" value="<%= item.getCartId() %>">
+                                            <label for="quantity-<%= item.getCartId() %>">Qty</label>
+                                            <input class="cart-quantity-input" id="quantity-<%= item.getCartId() %>"
+                                                   type="number" name="quantity" min="1" max="10"
+                                                   value="<%= item.getQuantity() %>" required>
+                                            <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+                                        </form>
                                     </div>
                                 </div>
 

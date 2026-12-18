@@ -14,6 +14,18 @@ CREATE TABLE Admin (
                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE users (
+                       user_id INT AUTO_INCREMENT PRIMARY KEY,
+                       full_name VARCHAR(100) NOT NULL,
+                       email VARCHAR(150) NOT NULL UNIQUE,
+                       phone VARCHAR(20),
+                       password_hash VARCHAR(255) NOT NULL,
+                       role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER',
+                       account_status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
 -- Table: FoodItem
 CREATE TABLE FoodItem (
                           item_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -26,26 +38,37 @@ CREATE TABLE FoodItem (
                           updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+ALTER TABLE FoodItem ADD COLUMN ingredients TEXT NULL,
+                     ADD COLUMN dietary_classification VARCHAR(50) DEFAULT 'VEGETARIAN',
+                     ADD COLUMN spice_level VARCHAR(30) DEFAULT 'Mild',
+                     ADD COLUMN available BOOLEAN DEFAULT TRUE,
+                     ADD COLUMN customizations TEXT NULL;
+
 -- Table: Cart
 CREATE TABLE Cart (
                       cart_id INT AUTO_INCREMENT PRIMARY KEY,
                       session_id VARCHAR(100) NOT NULL,
                       item_id INT NOT NULL,
                       quantity INT NOT NULL DEFAULT 1,
+                      user_id INT NULL,
+                      customization VARCHAR(100) NULL,
                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                      FOREIGN KEY (item_id) REFERENCES FoodItem(item_id) ON DELETE CASCADE
+                      FOREIGN KEY (item_id) REFERENCES FoodItem(item_id) ON DELETE CASCADE,
+                      FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
 -- Table: Orders
 CREATE TABLE Orders (
                         order_id INT AUTO_INCREMENT PRIMARY KEY,
+                        user_id INT NULL,
                         customer_name VARCHAR(100) NOT NULL,
                         address VARCHAR(255) NOT NULL,
                         phone VARCHAR(15) NOT NULL,
                         total_price DECIMAL(10, 2) NOT NULL,
                         payment_method VARCHAR(50) NOT NULL,
                         order_date DATETIME DEFAULT CURRENT_TIMESTAMP,
-                        status VARCHAR(20) DEFAULT 'Pending'
+                        status VARCHAR(20) DEFAULT 'Pending',
+                        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
 );
 
 -- Table: OrderDetails
@@ -79,6 +102,16 @@ INSERT INTO FoodItem (name, description, price, category, image) VALUES
                                                                      ('Chole Bhature', 'Spicy chickpea curry served with deep-fried bread', 180.00, 'Indian', 'chole-bhature.jpg'),
                                                                      ('Lassi', 'Traditional yogurt-based drink (sweet or salted)', 80.00, 'Beverages', 'lassi.jpg'),
                                                                      ('Masala Tea', 'Indian spiced tea with milk', 30.00, 'Beverages', 'masala-tea.jpg');
+
+INSERT INTO FoodItem
+(name, description, price, category, image, ingredients, dietary_classification, spice_level, available, customizations)
+VALUES
+('Spicy Chicken Momo', 'Steamed chicken dumplings with a spicy tomato dipping sauce', 280.00, 'Nepali',
+ 'momo-chicken.jpg', 'Flour, chicken, onion, garlic, ginger, chilli', 'NON_VEG', 'Spicy', TRUE,
+ 'Less spicy, Extra spicy, Sauce on side'),
+('Coke', 'Chilled carbonated cola drink', 60.00, 'Beverages',
+ 'coke.jpg', 'Carbonated water, sugar, cola flavouring', 'VEGAN', 'Not spicy', TRUE,
+ 'No customization listed');
 
 -- Verify data
 SELECT * FROM Admin;

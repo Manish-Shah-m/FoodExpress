@@ -5,6 +5,7 @@
 <%@ page import="com.fooddelivery.dao.OrderDAO" %>
 <%@ page import="com.fooddelivery.model.FoodItem" %>
 <%@ page import="com.fooddelivery.model.Order" %>
+<%@ page import="com.fooddelivery.model.OrderDetail" %>
 <%
     // Check admin session
     if (session.getAttribute("admin") == null) {
@@ -1284,7 +1285,18 @@
                             String statusClass = currentStatus.toLowerCase().replace(" ", "-");
                         %>
                         <tr>
-                            <td><span class="id-badge">#<%= order.getOrderId() %></span></td>
+                            <td>
+                                <span class="id-badge">#<%= order.getOrderId() %></span>
+                                <details>
+                                    <summary>View items</summary>
+                                    <ul>
+                                        <% for (OrderDetail detail : orderDAO.getOrderDetails(order.getOrderId())) { %>
+                                        <li><%= detail.getQuantity() %> × <%= detail.getItemName() %>
+                                            — NPR <%= detail.getPrice().multiply(java.math.BigDecimal.valueOf(detail.getQuantity())) %></li>
+                                        <% } %>
+                                    </ul>
+                                </details>
+                            </td>
                             <td><strong><%= order.getCustomerName() %></strong></td>
                             <td><%= order.getPhone() %></td>
                             <td class="address-cell"><%= order.getAddress() %></td>

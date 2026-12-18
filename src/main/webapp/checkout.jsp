@@ -8,7 +8,8 @@
     response.setDateHeader("Expires", 0);
 
     CartDAO cartDAO = new CartDAO();
-    String sessionId = session.getId();
+    Object cartKeyValue = session.getAttribute("cartKey");
+    String sessionId = cartKeyValue instanceof String ? (String) cartKeyValue : session.getId();
     List<Cart> cartItems = new ArrayList<>();
     BigDecimal totalPrice = BigDecimal.ZERO;
 
@@ -662,6 +663,12 @@
                     <span>Cart</span>
                 </a>
             </li>
+            <% if (session.getAttribute("customer") != null) { %>
+            <li><a href="<%= request.getContextPath() %>/profile.jsp" class="nav-link">Profile</a></li>
+            <li><a href="<%= request.getContextPath() %>/auth?action=logout" class="nav-link">Logout</a></li>
+            <% } else { %>
+            <li><a href="<%= request.getContextPath() %>/login.jsp" class="nav-link">Login</a></li>
+            <% } %>
         </ul>
     </div>
 </nav>

@@ -176,6 +176,11 @@ public class FoodItemDAO {
         item.setImage(rs.getString("image"));
         item.setCreatedAt(rs.getTimestamp("created_at"));
         item.setUpdatedAt(rs.getTimestamp("updated_at"));
+        try { item.setIngredients(rs.getString("ingredients")); } catch (SQLException ignored) {}
+        try { item.setDietaryClassification(rs.getString("dietary_classification")); } catch (SQLException ignored) {}
+        try { item.setSpiceLevel(rs.getString("spice_level")); } catch (SQLException ignored) {}
+        try { item.setAvailable(rs.getBoolean("available")); } catch (SQLException ignored) {}
+        try { item.setCustomizations(rs.getString("customizations")); } catch (SQLException ignored) {}
         return item;
     }
 }
