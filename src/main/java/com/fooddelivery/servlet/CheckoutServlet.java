@@ -3,8 +3,11 @@ package com.fooddelivery.servlet;
 import com.fooddelivery.dao.CartDAO;
 import com.fooddelivery.dao.OrderDAO;
 import com.fooddelivery.model.Cart;
+import com.fooddelivery.model.DeliveryQuote;
 import com.fooddelivery.model.Order;
 import com.fooddelivery.model.OrderDetail;
+import com.fooddelivery.service.DeliveryQuoteService;
+import com.fooddelivery.service.DeliveryQuoteService.QuoteException;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -15,19 +18,25 @@ import javax.servlet.http.HttpSession;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebServlet(name = "CheckoutServlet", urlPatterns = {"/checkout"})
 public class CheckoutServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(CheckoutServlet.class.getName());
     private CartDAO cartDAO;
     private OrderDAO orderDAO;
+    private DeliveryQuoteService quoteService;
 
     @Override
     public void init() throws ServletException {
         cartDAO = new CartDAO();
         orderDAO = new OrderDAO();
+        quoteService = new DeliveryQuoteService();
     }
 
     @Override
@@ -45,11 +54,17 @@ public class CheckoutServlet extends HttpServlet {
             String phone = request.getParameter("phone");
             String paymentMethod = request.getParameter("paymentMethod");
 
-            // Validate inputs
-            if (isNullOrEmpty(customerName) || isNullOrEmpty(address) ||
-                    isNullOrEmpty(phone) || isNullOrEmpty(paymentMethod)) {
-                request.setAttribute("error", "All fields are required");
-                request.getRequestDispatcher("/checkout.jsp").forward(request, response);
+            if (isNullOrEmpty(customerName) || isNullOrEmpty(address)
+                    || isNullOrEmpty(phone) || isNullOrEmpty(paymentMethod)) {
+                forwardWithError(request, response, "All fields are required.",
+                        customerName, address, phone, paymentMethod, null, null);
+                return;
+            }
+            if (customerName.trim().length() > 100 || address.trim().length() > 255
+                    || !phone.matches("[0-9]{10}")
+                    || !Arrays.asList("Cash on Delivery", "eSewa", "Bank Transfer").contains(paymentMethod)) {
+                forwardWithError(request, response, "Check the name, 10-digit phone number, address, and payment method.",
+                        customerName, address, phone, paymentMethod, null, null);
                 return;
             }
 
@@ -63,7 +78,6 @@ public class CheckoutServlet extends HttpServlet {
                 return;
             }
 
-            // Calculate total
             BigDecimal totalPrice = BigDecimal.ZERO;
             for (Cart item : cartItems) {
                 if (item.getSubtotal() != null) {
@@ -71,8 +85,30 @@ public class CheckoutServlet extends HttpServlet {
                 }
             }
 
-            // Create order
-            Order order = new Order(customerName, address, phone, totalPrice, paymentMethod);
+            DeliveryQuote previousQuote = (DeliveryQuote) session.getAttribute("deliveryQuote");
+            DeliveryQuote currentQuote;
+            try {
+                currentQuote = quoteService.quote(address);
+            } catch (QuoteException e) {
+                session.removeAttribute("deliveryQuote");
+                forwardWithError(request, response, e.getMessage(),
+                        customerName, address, phone, paymentMethod, totalPrice, null);
+                return;
+            }
+
+            if (!matches(previousQuote, currentQuote)) {
+                session.setAttribute("deliveryQuote", currentQuote);
+                forwardWithError(request, response,
+                        "Delivery pricing or route information has changed. Review the updated charge before placing your order.",
+                        customerName, address, phone, paymentMethod, totalPrice, currentQuote);
+                return;
+            }
+
+            BigDecimal orderTotal = totalPrice.add(currentQuote.getDeliveryFee())
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+            Order order = new Order(customerName.trim(), address.trim(), phone, orderTotal, paymentMethod);
+            order.setDeliveryFee(currentQuote.getDeliveryFee());
+            order.setDeliveryDistanceKm(currentQuote.getDistanceKm());
 
             // Create order details
             List<OrderDetail> orderDetails = new ArrayList<>();
@@ -83,27 +119,33 @@ public class CheckoutServlet extends HttpServlet {
 
             // Save order
             Integer customerId = (Integer) session.getAttribute("customerId");
-            int orderId = customerId == null
-                    ? orderDAO.createOrder(order, orderDetails)
-                    : orderDAO.createOrder(order, orderDetails, customerId);
+            int orderId = orderDAO.createOrderWithDelivery(order, orderDetails, customerId,
+                    currentQuote.getPricing());
 
             if (orderId > 0) {
                 // Clear cart
                 cartDAO.clearCart(sessionId);
+                session.removeAttribute("deliveryQuote");
 
                 // Store order ID in session
                 session.setAttribute("lastOrderId", orderId);
 
                 // Redirect to confirmation page
                 response.sendRedirect(request.getContextPath() + "/orderConfirmation.jsp");
+            } else if (orderId == -2) {
+                DeliveryQuote updatedQuote = quoteService.quote(address);
+                session.setAttribute("deliveryQuote", updatedQuote);
+                forwardWithError(request, response,
+                        "Delivery pricing changed while your order was being confirmed. Review the updated charge and submit again.",
+                        customerName, address, phone, paymentMethod, totalPrice, updatedQuote);
             } else {
-                request.setAttribute("error", "Failed to place order. Please try again.");
-                request.getRequestDispatcher("/checkout.jsp").forward(request, response);
+                forwardWithError(request, response, "Failed to place order. Please try again.",
+                        customerName, address, phone, paymentMethod, totalPrice, currentQuote);
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
-            request.setAttribute("error", "An error occurred: " + e.getMessage());
+            LOGGER.log(Level.SEVERE, "Unexpected checkout error", e);
+            request.setAttribute("error", "An error occurred while placing your order. Please try again.");
             request.getRequestDispatcher("/checkout.jsp").forward(request, response);
         }
     }
@@ -116,6 +158,30 @@ public class CheckoutServlet extends HttpServlet {
 
     private boolean isNullOrEmpty(String str) {
         return str == null || str.trim().isEmpty();
+    }
+
+    private boolean matches(DeliveryQuote previous, DeliveryQuote current) {
+        return previous != null
+                && previous.getAddress().equalsIgnoreCase(current.getAddress())
+                && previous.getDistanceMeters() == current.getDistanceMeters()
+                && previous.getDeliveryFee().compareTo(current.getDeliveryFee()) == 0
+                && previous.getPricing().hasSameRates(current.getPricing());
+    }
+
+    private void forwardWithError(HttpServletRequest request, HttpServletResponse response, String error,
+                                  String customerName, String address, String phone, String paymentMethod,
+                                  BigDecimal subtotal, DeliveryQuote quote)
+            throws ServletException, IOException {
+        request.setAttribute("error", error);
+        request.setAttribute("formCustomerName", customerName);
+        request.setAttribute("formAddress", address);
+        request.setAttribute("formPhone", phone);
+        request.setAttribute("formPaymentMethod", paymentMethod);
+        request.setAttribute("deliveryQuote", quote);
+        if (subtotal != null) {
+            request.setAttribute("checkoutSubtotal", subtotal);
+        }
+        request.getRequestDispatcher("/checkout.jsp").forward(request, response);
     }
 
     private String getCartKey(HttpSession session) {

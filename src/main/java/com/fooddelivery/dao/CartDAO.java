@@ -121,6 +121,21 @@ public class CartDAO {
         return cartItems;
     }
 
+    public boolean moveGuestCartToAccount(String guestCartKey, String accountCartKey, int userId) {
+        String query = "UPDATE Cart SET session_id = ?, user_id = ? WHERE session_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setString(1, accountCartKey);
+            stmt.setInt(2, userId);
+            stmt.setString(3, guestCartKey);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Unable to preserve guest cart during sign-in", e);
+            return false;
+        }
+    }
+
     public boolean removeFromCart(int cartId) {
         String query = "DELETE FROM Cart WHERE cart_id = ?";
 

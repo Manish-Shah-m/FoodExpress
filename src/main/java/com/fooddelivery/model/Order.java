@@ -9,6 +9,8 @@ public class Order {
     private String address;
     private String phone;
     private BigDecimal totalPrice;
+    private BigDecimal deliveryFee = BigDecimal.ZERO;
+    private BigDecimal deliveryDistanceKm;
     private String paymentMethod;
     private Timestamp orderDate;
     private String status;
@@ -63,6 +65,22 @@ public class Order {
 
     public void setTotalPrice(BigDecimal totalPrice) {
         this.totalPrice = totalPrice;
+    }
+
+    public BigDecimal getDeliveryFee() {
+        return deliveryFee;
+    }
+
+    public void setDeliveryFee(BigDecimal deliveryFee) {
+        this.deliveryFee = deliveryFee;
+    }
+
+    public BigDecimal getDeliveryDistanceKm() {
+        return deliveryDistanceKm;
+    }
+
+    public void setDeliveryDistanceKm(BigDecimal deliveryDistanceKm) {
+        this.deliveryDistanceKm = deliveryDistanceKm;
     }
 
     public String getPaymentMethod() {

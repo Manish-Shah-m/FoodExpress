@@ -65,11 +65,26 @@ CREATE TABLE Orders (
                         address VARCHAR(255) NOT NULL,
                         phone VARCHAR(15) NOT NULL,
                         total_price DECIMAL(10, 2) NOT NULL,
+                        delivery_fee DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+                        delivery_distance_km DECIMAL(8, 3) NULL,
                         payment_method VARCHAR(50) NOT NULL,
                         order_date DATETIME DEFAULT CURRENT_TIMESTAMP,
                         status VARCHAR(20) DEFAULT 'Pending',
                         FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
 );
+
+CREATE TABLE delivery_pricing (
+    config_id TINYINT PRIMARY KEY,
+    base_fee DECIMAL(10, 2) NOT NULL DEFAULT 20.00,
+    per_km_rate DECIMAL(10, 2) NOT NULL DEFAULT 15.00,
+    minimum_fee DECIMAL(10, 2) NOT NULL DEFAULT 30.00,
+    max_distance_km DECIMAL(8, 2) NOT NULL DEFAULT 15.00,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+INSERT INTO delivery_pricing (config_id, base_fee, per_km_rate, minimum_fee, max_distance_km, enabled)
+VALUES (1, 20.00, 15.00, 30.00, 15.00, TRUE);
 
 -- Table: OrderDetails
 CREATE TABLE OrderDetails (

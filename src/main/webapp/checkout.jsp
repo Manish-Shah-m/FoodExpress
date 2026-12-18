@@ -2,6 +2,14 @@
 <%@ page import="java.util.List, java.util.ArrayList, java.math.BigDecimal" %>
 <%@ page import="com.fooddelivery.dao.CartDAO" %>
 <%@ page import="com.fooddelivery.model.Cart" %>
+<%@ page import="com.fooddelivery.model.DeliveryQuote" %>
+<%!
+    private String escapeHtml(String value) {
+        if (value == null) return "";
+        return value.replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
+    }
+%>
 <%
     response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     response.setHeader("Pragma", "no-cache");
@@ -12,6 +20,11 @@
     String sessionId = cartKeyValue instanceof String ? (String) cartKeyValue : session.getId();
     List<Cart> cartItems = new ArrayList<>();
     BigDecimal totalPrice = BigDecimal.ZERO;
+    DeliveryQuote deliveryQuote = (DeliveryQuote) request.getAttribute("deliveryQuote");
+    String formAddress = (String) request.getAttribute("formAddress");
+    String formCustomerName = (String) request.getAttribute("formCustomerName");
+    String formPhone = (String) request.getAttribute("formPhone");
+    String formPaymentMethod = (String) request.getAttribute("formPaymentMethod");
 
     try {
         cartItems = cartDAO.getCartItems(sessionId);
@@ -400,6 +413,36 @@
             padding: 24px 28px;
         }
 
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 12px 28px;
+            color: var(--clr-text-soft);
+            font-size: 14px;
+        }
+
+        .delivery-quote-status {
+            padding: 0 28px 16px;
+            color: var(--clr-text-soft);
+            font-size: 13px;
+        }
+
+        .delivery-quote-status.error {
+            color: #991b1b;
+        }
+
+        .map-attribution {
+            display: block;
+            padding: 0 28px 16px;
+            color: var(--clr-text-lighter);
+            font-size: 12px;
+        }
+
+        .map-attribution a {
+            color: inherit;
+        }
+
         .total-label {
             font-size: 16px;
             font-weight: 600;
@@ -710,6 +753,7 @@
                                    name="customerName"
                                    class="form-control"
                                    required
+                                   value="<%= escapeHtml(formCustomerName) %>"
                                    placeholder="Enter your full name"
                                    autocomplete="name"
                                    aria-required="true">
@@ -725,6 +769,7 @@
                                    name="phone"
                                    class="form-control"
                                    required
+                                   value="<%= escapeHtml(formPhone) %>"
                                    pattern="[0-9]{10}"
                                    placeholder="9812345678"
                                    title="Enter a valid 10-digit phone number"
@@ -743,9 +788,11 @@
                                       class="form-control"
                                       rows="3"
                                       required
+                                      maxlength="255"
                                       placeholder="Enter your complete delivery address"
                                       autocomplete="street-address"
-                                      aria-required="true"></textarea>
+                                      aria-required="true"><%= escapeHtml(formAddress) %></textarea>
+                            <small class="form-helper">Delivery is available within the configured Kathmandu service radius.</small>
                         </div>
 
                         <div class="form-group">
@@ -759,9 +806,9 @@
                                     required
                                     aria-required="true">
                                 <option value="">Select payment method</option>
-                                <option value="Cash on Delivery">Cash on Delivery</option>
-                                <option value="eSewa">eSewa</option>
-                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="Cash on Delivery" <%= "Cash on Delivery".equals(formPaymentMethod) ? "selected" : "" %>>Cash on Delivery</option>
+                                <option value="eSewa" <%= "eSewa".equals(formPaymentMethod) ? "selected" : "" %>>eSewa</option>
+                                <option value="Bank Transfer" <%= "Bank Transfer".equals(formPaymentMethod) ? "selected" : "" %>>Bank Transfer</option>
                             </select>
                         </div>
 
@@ -773,7 +820,7 @@
                                 </svg>
                                 <span>Back to Cart</span>
                             </a>
-                            <button type="submit" class="btn btn-primary" id="placeOrderBtn">
+                            <button type="submit" class="btn btn-primary" id="placeOrderBtn" disabled>
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <polyline points="20 6 9 17 4 12"></polyline>
                                 </svg>
@@ -801,9 +848,26 @@
 
                     <div class="summary-divider"></div>
 
+                    <div class="summary-row">
+                        <span>Subtotal</span>
+                        <span>NPR <%= totalPrice.setScale(2, java.math.RoundingMode.HALF_UP) %></span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Delivery distance</span>
+                        <span id="deliveryDistance"><%= deliveryQuote == null ? "Not calculated" : deliveryQuote.getDistanceKm() + " km" %></span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Delivery charge</span>
+                        <span id="deliveryFee"><%= deliveryQuote == null ? "Not calculated" : "NPR " + deliveryQuote.getDeliveryFee() %></span>
+                    </div>
+                    <p class="delivery-quote-status" id="deliveryQuoteStatus" role="status" aria-live="polite">
+                        <%= deliveryQuote == null ? "Enter a delivery address to calculate the road distance and fee." : "Road distance and delivery fee calculated." %>
+                    </p>
+                    <small class="map-attribution">Road distance uses © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</small>
+
                     <div class="summary-total">
                         <span class="total-label">Total</span>
-                        <span class="total-amount">NPR <%= totalPrice %></span>
+                        <span class="total-amount" id="checkoutTotal"><%= deliveryQuote == null ? "Pending" : "NPR " + totalPrice.add(deliveryQuote.getDeliveryFee()).setScale(2, java.math.RoundingMode.HALF_UP) %></span>
                     </div>
                 </aside>
             </div>
@@ -838,11 +902,109 @@
         this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);
     });
 
-    // Form submission handling
-    document.getElementById('checkoutForm').addEventListener('submit', function(e) {
-        const btn = document.getElementById('placeOrderBtn');
-        btn.disabled = true;
-        btn.innerHTML = '<span>Processing order...</span>';
+    const checkoutForm = document.getElementById('checkoutForm');
+    const addressField = document.getElementById('address');
+    const placeOrderButton = document.getElementById('placeOrderBtn');
+    const deliveryDistance = document.getElementById('deliveryDistance');
+    const deliveryFee = document.getElementById('deliveryFee');
+    const checkoutTotal = document.getElementById('checkoutTotal');
+    const quoteStatus = document.getElementById('deliveryQuoteStatus');
+    const subtotal = Number("<%= totalPrice.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() %>");
+    let activeQuote = <%= deliveryQuote == null || formAddress == null
+            || !deliveryQuote.getAddress().equals(formAddress.trim()) ? "null" :
+            "{distanceKm:\"" + deliveryQuote.getDistanceKm().toPlainString() + "\",deliveryFee:\"" +
+                    deliveryQuote.getDeliveryFee().toPlainString() + "\"}" %>;
+    let quotedAddress = activeQuote ? addressField.value.trim() : null;
+    let quoteRequestId = 0;
+
+    function showQuoteError(message) {
+        activeQuote = null;
+        quotedAddress = null;
+        placeOrderButton.disabled = true;
+        deliveryDistance.textContent = 'Not available';
+        deliveryFee.textContent = 'Not available';
+        checkoutTotal.textContent = 'Pending';
+        quoteStatus.textContent = message;
+        quoteStatus.classList.add('error');
+    }
+
+    function refreshDeliveryQuote() {
+        const address = addressField.value.trim();
+        const requestId = ++quoteRequestId;
+        if (address.length < 8) {
+            showQuoteError('Enter a complete delivery address to calculate delivery.');
+            return;
+        }
+        activeQuote = null;
+        quotedAddress = null;
+        placeOrderButton.disabled = true;
+        quoteStatus.classList.remove('error');
+        quoteStatus.textContent = 'Calculating driving distance and delivery charge...';
+        deliveryDistance.textContent = 'Calculating...';
+        deliveryFee.textContent = 'Calculating...';
+        checkoutTotal.textContent = 'Calculating...';
+
+        const data = new URLSearchParams();
+        data.append('address', address);
+        fetch('<%= request.getContextPath() %>/deliveryQuote', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+            body: data.toString()
+        }).then(function(response) {
+            return response.json().then(function(result) {
+                if (!response.ok) throw new Error(result.message || 'Unable to calculate delivery.');
+                return result;
+            });
+        }).then(function(result) {
+            if (requestId !== quoteRequestId) return;
+            activeQuote = {distanceKm: String(result.distanceKm), deliveryFee: String(result.deliveryFee)};
+            quotedAddress = address;
+            deliveryDistance.textContent = result.distanceKm + ' km';
+            deliveryFee.textContent = 'NPR ' + Number(result.deliveryFee).toFixed(2);
+            checkoutTotal.textContent = 'NPR ' + (subtotal + Number(result.deliveryFee)).toFixed(2);
+            quoteStatus.textContent = 'Road distance and delivery fee calculated.';
+            placeOrderButton.disabled = false;
+        }).catch(function(error) {
+            if (requestId === quoteRequestId) showQuoteError(error.message);
+        });
+    }
+
+    addressField.addEventListener('input', function() {
+        quoteRequestId++;
+        if (addressField.value.trim().length < 8) {
+            showQuoteError('Enter a complete delivery address to calculate delivery.');
+            return;
+        }
+        activeQuote = null;
+        quotedAddress = null;
+        placeOrderButton.disabled = true;
+        quoteStatus.classList.remove('error');
+        quoteStatus.textContent = 'Address changed. Leave this field to calculate the new delivery charge.';
+        deliveryDistance.textContent = 'Not calculated';
+        deliveryFee.textContent = 'Not calculated';
+        checkoutTotal.textContent = 'Pending';
+    });
+    addressField.addEventListener('blur', function() {
+        if (addressField.value.trim().length >= 8
+                && (!activeQuote || quotedAddress !== addressField.value.trim())) {
+            refreshDeliveryQuote();
+        }
+    });
+
+    if (activeQuote && quotedAddress === addressField.value.trim()) {
+        placeOrderButton.disabled = false;
+    } else {
+        showQuoteError('Enter a delivery address to calculate the road distance and fee.');
+    }
+
+    checkoutForm.addEventListener('submit', function(event) {
+        if (!activeQuote || quotedAddress !== addressField.value.trim()) {
+            event.preventDefault();
+            refreshDeliveryQuote();
+            return;
+        }
+        placeOrderButton.disabled = true;
+        placeOrderButton.innerHTML = '<span>Verifying current delivery price...</span>';
     });
 </script>
 </body>

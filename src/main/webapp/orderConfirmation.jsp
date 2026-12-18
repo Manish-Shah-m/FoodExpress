@@ -13,6 +13,10 @@
     OrderDAO orderDAO = new OrderDAO();
     Order order = orderDAO.getOrderById(lastOrderId);
     List<OrderDetail> orderDetails = orderDAO.getOrderDetails(lastOrderId);
+    BigDecimal itemsSubtotal = BigDecimal.ZERO;
+    for (OrderDetail detail : orderDetails) {
+        itemsSubtotal = itemsSubtotal.add(detail.getPrice().multiply(BigDecimal.valueOf(detail.getQuantity())));
+    }
 
     if (order == null) {
         response.sendRedirect(request.getContextPath() + "/");
@@ -342,6 +346,24 @@
             font-weight: 600;
             color: var(--clr-dark);
             letter-spacing: -0.01em;
+        }
+
+        .order-breakdown {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 16px;
+        }
+
+        .order-breakdown .order-total {
+            padding: 12px 24px;
+            background: transparent;
+        }
+
+        .order-breakdown .total-label {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--clr-text-soft);
         }
 
         /* ========== CONFIRMATION ACTIONS ========== */
@@ -692,6 +714,20 @@
                         </tbody>
                     </table>
 
+                    <div class="order-breakdown">
+                        <div class="order-total">
+                            <span class="total-label">Subtotal</span>
+                            <span>NPR <%= itemsSubtotal.setScale(2, java.math.RoundingMode.HALF_UP) %></span>
+                        </div>
+                        <div class="order-total">
+                            <span class="total-label">Delivery distance</span>
+                            <span><%= order.getDeliveryDistanceKm() == null ? "N/A" : order.getDeliveryDistanceKm() + " km" %></span>
+                        </div>
+                        <div class="order-total">
+                            <span class="total-label">Delivery charge</span>
+                            <span>NPR <%= order.getDeliveryFee() == null ? "0.00" : order.getDeliveryFee() %></span>
+                        </div>
+                    </div>
                     <div class="order-total">
                         <span class="total-label">Total Amount</span>
                         <span class="total-amount">NPR <%= order.getTotalPrice() %></span>

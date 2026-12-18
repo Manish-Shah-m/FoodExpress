@@ -16,7 +16,7 @@ public class AuthFilter implements Filter {
         HttpServletResponse resp = (HttpServletResponse) response;
         HttpSession session = req.getSession(false);
         if (session == null || session.getAttribute("customer") == null) {
-            String target = req.getRequestURI();
+            String target = req.getServletPath();
             resp.sendRedirect(req.getContextPath() + "/login.jsp?redirect=" +
                     java.net.URLEncoder.encode(target, "UTF-8"));
             return;

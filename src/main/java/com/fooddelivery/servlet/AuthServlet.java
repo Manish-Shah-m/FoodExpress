@@ -1,6 +1,7 @@
 package com.fooddelivery.servlet;
 
 import com.fooddelivery.dao.UserDAO;
+import com.fooddelivery.dao.CartDAO;
 import com.fooddelivery.model.User;
 import com.fooddelivery.util.PasswordUtil;
 
@@ -16,6 +17,7 @@ import java.util.logging.Logger;
 public class AuthServlet extends HttpServlet {
     private static final Logger LOGGER = Logger.getLogger(AuthServlet.class.getName());
     private final UserDAO userDAO = new UserDAO();
+    private final CartDAO cartDAO = new CartDAO();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -99,7 +101,7 @@ public class AuthServlet extends HttpServlet {
             }
             createSession(req, user);
             String redirect = req.getParameter("redirect");
-            resp.sendRedirect(req.getContextPath() + (redirect != null && redirect.startsWith("/") ? redirect : "/"));
+            resp.sendRedirect(getLoginRedirect(req.getContextPath(), redirect));
         } catch (RuntimeException e) {
             LOGGER.log(Level.SEVERE, "Customer sign-in failed while reading account data", e);
             forwardAuth(req, resp, "Sign-in is temporarily unavailable.", "login");
@@ -107,13 +109,39 @@ public class AuthServlet extends HttpServlet {
     }
 
     private void createSession(HttpServletRequest req, User user) {
-        HttpSession session = req.getSession(true);
-        session.invalidate();
+        HttpSession session = req.getSession(false);
+        String accountCartKey = "user:" + user.getUserId();
+        String cartKey = accountCartKey;
+        if (session != null) {
+            Object existingCartKey = session.getAttribute("cartKey");
+            String guestCartKey = existingCartKey instanceof String
+                    ? (String) existingCartKey : session.getId();
+            if (!guestCartKey.startsWith("user:") && !guestCartKey.equals(accountCartKey)) {
+                if (!cartDAO.moveGuestCartToAccount(guestCartKey, accountCartKey, user.getUserId())) {
+                    cartKey = guestCartKey;
+                }
+            }
+            session.invalidate();
+        }
         session = req.getSession(true);
         session.setAttribute("customer", user);
         session.setAttribute("customerId", user.getUserId());
-        session.setAttribute("cartKey", "user:" + user.getUserId());
+        session.setAttribute("cartKey", cartKey);
         session.setMaxInactiveInterval(30 * 60);
+    }
+
+    static String getLoginRedirect(String contextPath, String redirect) {
+        if (redirect == null || !redirect.startsWith("/") || redirect.startsWith("//")
+                || redirect.indexOf('\r') >= 0 || redirect.indexOf('\n') >= 0) {
+            redirect = "/";
+        } else if (!contextPath.isEmpty()
+                && (redirect.equals(contextPath) || redirect.startsWith(contextPath + "/"))) {
+            redirect = redirect.substring(contextPath.length());
+            if (redirect.isEmpty()) {
+                redirect = "/";
+            }
+        }
+        return contextPath + redirect;
     }
 
     private void logout(HttpServletRequest req, HttpServletResponse resp) throws IOException {

@@ -25,9 +25,11 @@ Do not rerun `sql/schema.sql` on an existing database because it recreates the d
 
 1. Open phpMyAdmin.
 2. Select the existing `food_delivery_db` database.
-3. Open **Import** and choose `sql/migration_customer_ai.sql`, or open **SQL** and paste the file contents.
-4. Click **Go**.
-5. Confirm that the `users` table and the `ingredients`, `dietary_classification`, `spice_level`, `available`, and `customizations` columns were created without deleting existing records.
+3. Import `sql/migration_customer_ai.sql` if it has not already been applied.
+4. Import `sql/migration_delivery_pricing.sql` to add delivery pricing and order snapshot fields without deleting existing records.
+5. Confirm that the `delivery_pricing` table and the `delivery_fee` and `delivery_distance_km` order columns exist.
+
+The initial delivery configuration is seeded in the database (NPR 20 base fee, NPR 15/km, NPR 30 minimum, 15 km maximum). Change these values at any time from **Admin Dashboard → Delivery Charges**. Existing orders keep their stored delivery fee; pre-migration orders have a zero delivery fee because their original charge was not recorded.
 
 To review or change database credentials, use MySQL/phpMyAdmin to create or select the application user, then set the `DB_USER` and `DB_PASSWORD` environment variables described below.
 
@@ -55,6 +57,14 @@ $env:GEMINI_API_KEY="<your-api-key>"
 $env:GEMINI_MODEL="gemini-3.5-flash-lite"
 $env:GEMINI_FALLBACK_MODEL="gemini-3.6-flash"
 ```
+
+### OpenStreetMap road-distance delivery quotes
+
+Configure `OSM_GEOCODING_URL` and `OSM_ROUTING_URL` in `.env` or as server environment variables. They must point to a Nominatim-compatible `/search` endpoint and an OSRM-compatible `/route/v1/driving` endpoint. For example, a privately hosted stack might use `http://localhost:7070/search` and `http://localhost:5000/route/v1/driving`. Without both endpoints or a successful route response, checkout blocks delivery rather than applying a fallback charge.
+
+Delivery addresses are personal data. Do not send them to the public Nominatim service; use a self-hosted OSM geocoder/routing service or a provider whose privacy terms explicitly permit this use. The application limits Nominatim-compatible lookups to one request per second, caches geocoded coordinates in memory, and only looks up an address after the customer pauses typing or leaves the field (not autocomplete). Public OSM services have limited capacity and no production SLA; for production, operate the configured services under your control and use a shared cache/rate limiter when scaling to multiple application instances.
+
+The fixed route origin is the mapped Subidhanagar neighborhood center, **27.6851197, 85.3454790**. Customer addresses are geocoded through the configured OSM-compatible service and priced from OSRM driving distance. Attribute map data as **© OpenStreetMap contributors**; see [OpenStreetMap copyright and licence](https://www.openstreetmap.org/copyright).
 
 The assistant tries the fast primary model first and switches to the backup model when Gemini responds with HTTP 429 or 503. Each request has bounded connection and response timeouts. The key is only read on the server. Never add a real key to JSP, JavaScript, source control, or this README.
 

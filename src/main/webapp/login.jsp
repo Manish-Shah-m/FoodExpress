@@ -25,7 +25,7 @@
     <div class="tabs"><button id="loginTab" class="<%= "login".equals(mode) ? "active" : "" %>" type="button">Login</button><button id="registerTab" class="<%= "register".equals(mode) ? "active" : "" %>" type="button">Register</button></div>
     <% if (request.getAttribute("error") != null) { %><div class="error"><%= request.getAttribute("error") %></div><% } %>
     <form id="loginForm" class="<%= "register".equals(mode) ? "hidden" : "" %>" action="<%= request.getContextPath() %>/auth" method="post">
-        <input type="hidden" name="action" value="login"><input type="hidden" name="redirect" value="<%= redirect == null ? "/" : redirect %>">
+        <input type="hidden" name="action" value="login"><input type="hidden" name="redirect" value="<%= redirect == null ? "/" : redirect.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;").replace("'", "&#39;") %>">
         <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email"></div>
         <div class="field"><label>Password</label><input type="password" name="password" required autocomplete="current-password"></div>
         <button class="submit" type="submit">Login</button>

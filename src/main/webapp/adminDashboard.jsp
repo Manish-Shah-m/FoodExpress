@@ -6,6 +6,8 @@
 <%@ page import="com.fooddelivery.model.FoodItem" %>
 <%@ page import="com.fooddelivery.model.Order" %>
 <%@ page import="com.fooddelivery.model.OrderDetail" %>
+<%@ page import="com.fooddelivery.dao.DeliveryPricingDAO" %>
+<%@ page import="com.fooddelivery.model.DeliveryPricing" %>
 <%
     // Check admin session
     if (session.getAttribute("admin") == null) {
@@ -20,6 +22,8 @@
 
     List<FoodItem> foodItems = new ArrayList<>();
     List<Order> orders = new ArrayList<>();
+    DeliveryPricing deliveryPricing = null;
+    String deliveryPricingLoadError = null;
 
     try {
         foodItems = foodItemDAO.getAllFoodItems();
@@ -27,6 +31,15 @@
     } catch (Exception e) {
         e.printStackTrace();
     }
+    try {
+        deliveryPricing = new DeliveryPricingDAO().getCurrent();
+    } catch (Exception e) {
+        deliveryPricingLoadError = "Delivery pricing is unavailable. Apply the delivery pricing database migration.";
+    }
+    String activeAdminTab = (String) request.getAttribute("activeAdminTab");
+    if (activeAdminTab == null) activeAdminTab = "foodItems";
+    String deliveryPricingError = (String) request.getAttribute("deliveryPricingError");
+    String deliveryPricingSuccess = (String) request.getAttribute("deliveryPricingSuccess");
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -1098,6 +1111,9 @@
                 </svg>
                 <span>Orders (<%= orders.size() %>)</span>
             </button>
+            <button class="admin-tab" onclick="showTab('deliveryPricing', this)" role="tab" aria-selected="false">
+                <span>Delivery Charges</span>
+            </button>
         </div>
 
         <!-- Food Items Tab -->
@@ -1267,6 +1283,8 @@
                             <th>Customer</th>
                             <th>Phone</th>
                             <th>Address</th>
+                            <th>Distance</th>
+                            <th>Delivery Fee</th>
                             <th>Total</th>
                             <th>Payment</th>
                             <th>Date</th>
@@ -1277,7 +1295,7 @@
                         <tbody>
                         <% if (orders.isEmpty()) { %>
                         <tr>
-                            <td colspan="9" class="empty-row">No orders found yet.</td>
+                            <td colspan="11" class="empty-row">No orders found yet.</td>
                         </tr>
                         <% } else { %>
                         <% for (Order order : orders) {
@@ -1300,6 +1318,8 @@
                             <td><strong><%= order.getCustomerName() %></strong></td>
                             <td><%= order.getPhone() %></td>
                             <td class="address-cell"><%= order.getAddress() %></td>
+                            <td><%= order.getDeliveryDistanceKm() == null ? "N/A" : order.getDeliveryDistanceKm() + " km" %></td>
+                            <td>NPR <%= order.getDeliveryFee() == null ? "0.00" : order.getDeliveryFee() %></td>
                             <td><strong>NPR <%= order.getTotalPrice() %></strong></td>
                             <td><%= order.getPaymentMethod() %></td>
                             <td><%= order.getOrderDate() %></td>
@@ -1328,6 +1348,49 @@
                 </div>
             </div>
         </div>
+            <div id="deliveryPricing" class="tab-content" role="tabpanel">
+                <div class="admin-card">
+                    <h2 class="card-title">Delivery Charge Management</h2>
+                    <% if (deliveryPricingError != null || deliveryPricingLoadError != null) { %>
+                    <div class="alert alert-error" role="alert"><%= deliveryPricingError != null ? deliveryPricingError : deliveryPricingLoadError %></div>
+                    <% } else if (deliveryPricingSuccess != null) { %>
+                    <div class="alert alert-success" role="status"><%= deliveryPricingSuccess %></div>
+                    <% } %>
+                    <% if (deliveryPricing != null) { %>
+                    <form action="<%= request.getContextPath() %>/deliveryPricing" method="post" class="admin-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="baseFee" class="form-label">Base delivery fee (NPR, optional)</label>
+                                <input type="number" id="baseFee" name="baseFee" class="form-control"
+                                       min="0" max="100000" step="0.01" value="<%= deliveryPricing.getBaseFee() %>">
+                            </div>
+                            <div class="form-group">
+                                <label for="perKmRate" class="form-label">Delivery charge per kilometer (NPR/km)</label>
+                                <input type="number" id="perKmRate" name="perKmRate" class="form-control"
+                                       min="0" max="100000" step="0.01" value="<%= deliveryPricing.getPerKmRate() %>" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="minimumFee" class="form-label">Minimum delivery charge (NPR)</label>
+                                <input type="number" id="minimumFee" name="minimumFee" class="form-control"
+                                       min="0" max="100000" step="0.01" value="<%= deliveryPricing.getMinimumFee() %>" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="maxDistanceKm" class="form-label">Maximum delivery distance (km)</label>
+                                <input type="number" id="maxDistanceKm" name="maxDistanceKm" class="form-control"
+                                       min="0.01" max="500" step="0.01" value="<%= deliveryPricing.getMaxDistanceKm() %>" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                <input type="checkbox" name="enabled" <%= deliveryPricing.isEnabled() ? "checked" : "" %>>
+                                Accept delivery orders
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Delivery Pricing</button>
+                    </form>
+                    <% } %>
+                </div>
+            </div>
     </div>
 </main>
 
@@ -1462,6 +1525,10 @@
         btn.classList.add('active');
         btn.setAttribute('aria-selected', 'true');
     }
+
+    <% if ("deliveryPricing".equals(activeAdminTab)) { %>
+    showTab('deliveryPricing', document.querySelector('.admin-tab[onclick*="deliveryPricing"]'));
+    <% } %>
 
     function editItem(itemId, name, description, price, category, image) {
         document.getElementById('editItemId').value = itemId;

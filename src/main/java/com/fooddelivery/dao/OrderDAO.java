@@ -2,6 +2,7 @@ package com.fooddelivery.dao;
 
 import com.fooddelivery.model.Order;
 import com.fooddelivery.model.OrderDetail;
+import com.fooddelivery.model.DeliveryPricing;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -19,13 +20,21 @@ public class OrderDAO {
 
     public int createOrder(Order order, List<OrderDetail> orderDetails, Integer userId) {
         if (userId == null) {
-            return createOrderRaw(order, orderDetails, null);
+            return createOrderRaw(order, orderDetails, null, null);
         }
-        return createOrderRaw(order, orderDetails, userId);
+        return createOrderRaw(order, orderDetails, userId, null);
     }
 
-    private int createOrderRaw(Order order, List<OrderDetail> orderDetails, Integer userId) {
-        String orderQuery = "INSERT INTO Orders (customer_name, address, phone, total_price, payment_method, user_id) VALUES (?, ?, ?, ?, ?, ?)";
+    public int createOrderWithDelivery(Order order, List<OrderDetail> orderDetails,
+                                       Integer userId, DeliveryPricing expectedPricing) {
+        return createOrderRaw(order, orderDetails, userId, expectedPricing);
+    }
+
+    private int createOrderRaw(Order order, List<OrderDetail> orderDetails, Integer userId,
+                               DeliveryPricing expectedPricing) {
+        String orderQuery = expectedPricing == null
+                ? "INSERT INTO Orders (customer_name, address, phone, total_price, payment_method, user_id) VALUES (?, ?, ?, ?, ?, ?)"
+                : "INSERT INTO Orders (customer_name, address, phone, total_price, payment_method, user_id, delivery_fee, delivery_distance_km) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         String detailQuery = "INSERT INTO OrderDetails (order_id, item_id, quantity, price) VALUES (?, ?, ?, ?)";
 
         Connection conn = null;
@@ -37,6 +46,16 @@ public class OrderDAO {
             conn = DBConnection.getConnection();
             conn.setAutoCommit(false);
 
+            if (expectedPricing != null) {
+                DeliveryPricing currentPricing = new DeliveryPricingDAO().getCurrentForUpdate(conn);
+                if (!expectedPricing.hasSameRates(currentPricing) || !currentPricing.isEnabled()
+                        || order.getDeliveryDistanceKm() == null
+                        || order.getDeliveryDistanceKm().compareTo(currentPricing.getMaxDistanceKm()) > 0) {
+                    conn.rollback();
+                    return -2;
+                }
+            }
+
             // Insert order
             orderStmt = conn.prepareStatement(orderQuery, Statement.RETURN_GENERATED_KEYS);
             orderStmt.setString(1, order.getCustomerName());
@@ -46,6 +65,10 @@ public class OrderDAO {
             orderStmt.setString(5, order.getPaymentMethod());
             if (userId == null) orderStmt.setNull(6, Types.INTEGER);
             else orderStmt.setInt(6, userId);
+            if (expectedPricing != null) {
+                orderStmt.setBigDecimal(7, order.getDeliveryFee());
+                orderStmt.setBigDecimal(8, order.getDeliveryDistanceKm());
+            }
 
             int rowsAffected = orderStmt.executeUpdate();
 
@@ -209,6 +232,8 @@ public class OrderDAO {
         order.setAddress(rs.getString("address"));
         order.setPhone(rs.getString("phone"));
         order.setTotalPrice(rs.getBigDecimal("total_price"));
+        order.setDeliveryFee(rs.getBigDecimal("delivery_fee"));
+        order.setDeliveryDistanceKm(rs.getBigDecimal("delivery_distance_km"));
         order.setPaymentMethod(rs.getString("payment_method"));
         order.setOrderDate(rs.getTimestamp("order_date"));
         order.setStatus(rs.getString("status"));
