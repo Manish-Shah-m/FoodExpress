@@ -51,6 +51,8 @@ public class CheckoutServlet extends HttpServlet {
         try {
             String customerName = request.getParameter("customerName");
             String address = request.getParameter("address");
+            String latitude = request.getParameter("latitude");
+            String longitude = request.getParameter("longitude");
             String phone = request.getParameter("phone");
             String paymentMethod = request.getParameter("paymentMethod");
 
@@ -88,7 +90,7 @@ public class CheckoutServlet extends HttpServlet {
             DeliveryQuote previousQuote = (DeliveryQuote) session.getAttribute("deliveryQuote");
             DeliveryQuote currentQuote;
             try {
-                currentQuote = quoteService.quote(address);
+                currentQuote = quoteService.quote(address, latitude, longitude);
             } catch (QuoteException e) {
                 session.removeAttribute("deliveryQuote");
                 forwardWithError(request, response, e.getMessage(),
@@ -106,9 +108,11 @@ public class CheckoutServlet extends HttpServlet {
 
             BigDecimal orderTotal = totalPrice.add(currentQuote.getDeliveryFee())
                     .setScale(2, java.math.RoundingMode.HALF_UP);
-            Order order = new Order(customerName.trim(), address.trim(), phone, orderTotal, paymentMethod);
+            Order order = new Order(customerName.trim(), currentQuote.getAddress(), phone, orderTotal, paymentMethod);
             order.setDeliveryFee(currentQuote.getDeliveryFee());
             order.setDeliveryDistanceKm(currentQuote.getDistanceKm());
+            order.setDeliveryLatitude(currentQuote.getLatitude());
+            order.setDeliveryLongitude(currentQuote.getLongitude());
 
             // Create order details
             List<OrderDetail> orderDetails = new ArrayList<>();
@@ -133,7 +137,7 @@ public class CheckoutServlet extends HttpServlet {
                 // Redirect to confirmation page
                 response.sendRedirect(request.getContextPath() + "/orderConfirmation.jsp");
             } else if (orderId == -2) {
-                DeliveryQuote updatedQuote = quoteService.quote(address);
+                DeliveryQuote updatedQuote = quoteService.quote(address, latitude, longitude);
                 session.setAttribute("deliveryQuote", updatedQuote);
                 forwardWithError(request, response,
                         "Delivery pricing changed while your order was being confirmed. Review the updated charge and submit again.",
@@ -162,7 +166,8 @@ public class CheckoutServlet extends HttpServlet {
 
     private boolean matches(DeliveryQuote previous, DeliveryQuote current) {
         return previous != null
-                && previous.getAddress().equalsIgnoreCase(current.getAddress())
+                && previous.getLatitude().compareTo(current.getLatitude()) == 0
+                && previous.getLongitude().compareTo(current.getLongitude()) == 0
                 && previous.getDistanceMeters() == current.getDistanceMeters()
                 && previous.getDeliveryFee().compareTo(current.getDeliveryFee()) == 0
                 && previous.getPricing().hasSameRates(current.getPricing());

@@ -17,12 +17,19 @@ import java.security.NoSuchAlgorithmException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class DeliveryRouteService {
     // Subidhanagar neighborhood center (OpenStreetMap), used as the fixed restaurant origin.
     private static final double RESTAURANT_LATITUDE = 27.6851197;
     private static final double RESTAURANT_LONGITUDE = 85.3454790;
+    private static final double MIN_DELIVERY_LATITUDE = 27.55;
+    private static final double MAX_DELIVERY_LATITUDE = 27.80;
+    private static final double MIN_DELIVERY_LONGITUDE = 85.20;
+    private static final double MAX_DELIVERY_LONGITUDE = 85.50;
     private static final long NOMINATIM_MIN_INTERVAL_MS = 1000;
+    private static final Logger LOGGER = Logger.getLogger(DeliveryRouteService.class.getName());
     private static long lastNominatimRequestAt;
     private static final Map<String, Coordinates> GEOCODE_CACHE =
             new LinkedHashMap<String, Coordinates>(128, 0.75f, true) {
@@ -31,22 +38,60 @@ public class DeliveryRouteService {
                     return size() > 5000;
                 }
             };
+    private static final Map<String, String> REVERSE_GEOCODE_CACHE =
+            new LinkedHashMap<String, String>(128, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                    return size() > 5000;
+                }
+            };
 
     public long getDrivingDistanceMeters(String address) throws DeliveryRouteException {
+        return getDrivingRoute(address).getDistanceMeters();
+    }
+
+    public RouteResult getDrivingRoute(String address) throws DeliveryRouteException {
         if (address == null || address.trim().length() < 8 || address.trim().length() > 255) {
             throw new DeliveryRouteException("Enter a complete delivery address in Kathmandu.");
         }
 
+        ServiceEndpoints endpoints = getServiceEndpoints();
+        Coordinates coordinates = geocode(withKathmanduContext(address.trim()), endpoints.geocodingUrl);
+        long distanceMeters = route(coordinates, endpoints.routingUrl);
+        return new RouteResult(address.trim(), coordinates.latitude, coordinates.longitude,
+                distanceMeters, true);
+    }
+
+    public RouteResult getDrivingRoute(double latitude, double longitude) throws DeliveryRouteException {
+        validateCoordinates(latitude, longitude);
+        ServiceEndpoints endpoints = getServiceEndpoints();
+        String address = coordinatesAsAddress(latitude, longitude);
+        boolean addressResolved = false;
+        try {
+            String reverseGeocodedAddress = reverseGeocode(latitude, longitude, endpoints.geocodingUrl);
+            if (!isBlank(reverseGeocodedAddress)) {
+                address = limitAddressLength(reverseGeocodedAddress.trim());
+                addressResolved = true;
+            }
+        } catch (DeliveryRouteException e) {
+            if (!e.isServiceUnavailable()) {
+                throw e;
+            }
+            LOGGER.log(Level.WARNING, "Unable to reverse-geocode selected delivery coordinates: {0}", e.getMessage());
+        }
+
+        long distanceMeters = route(new Coordinates(latitude, longitude), endpoints.routingUrl);
+        return new RouteResult(address, latitude, longitude, distanceMeters, addressResolved);
+    }
+
+    private ServiceEndpoints getServiceEndpoints() throws DeliveryRouteException {
         String geocodingUrl = Environment.getInstance().get("OSM_GEOCODING_URL");
         String routingUrl = Environment.getInstance().get("OSM_ROUTING_URL");
         if (isBlank(geocodingUrl) || isBlank(routingUrl)) {
             throw new DeliveryRouteException(
                     "OpenStreetMap geocoding and routing services are not configured. Please contact the restaurant.", true);
         }
-
-        String destination = withKathmanduContext(address.trim());
-        Coordinates coordinates = geocode(destination, geocodingUrl.trim());
-        return route(coordinates, routingUrl.trim());
+        return new ServiceEndpoints(geocodingUrl.trim(), routingUrl.trim());
     }
 
     private Coordinates geocode(String address, String endpoint) throws DeliveryRouteException {
@@ -65,7 +110,9 @@ public class DeliveryRouteService {
                 return cached;
             }
         }
-        String url = endpoint + (endpoint.contains("?") ? "&" : "?")
+        String searchUrl = searchEndpoint(endpoint);
+        String url = searchUrl
+                + (searchUrl.contains("?") ? "&" : "?")
                 + "format=jsonv2&limit=1&countrycodes=np"
                 + "&viewbox=85.20,27.80,85.50,27.55&bounded=1"
                 + "&q=" + encode(address);
@@ -85,6 +132,7 @@ public class DeliveryRouteService {
                 throw new DeliveryRouteException("The delivery address returned invalid map coordinates.");
             }
 
+            validateCoordinates(latitude, longitude);
             Coordinates coordinates = new Coordinates(latitude, longitude);
             synchronized (GEOCODE_CACHE) {
                 GEOCODE_CACHE.put(cacheKey, coordinates);
@@ -95,6 +143,74 @@ public class DeliveryRouteService {
         } catch (IOException | RuntimeException e) {
             throw new DeliveryRouteException("Unable to find the delivery address using OpenStreetMap right now.", e, true);
         }
+    }
+
+    private String reverseGeocode(double latitude, double longitude, String endpoint)
+            throws DeliveryRouteException {
+        String cacheKey = String.format(Locale.ROOT, "%.7f,%.7f", latitude, longitude);
+        synchronized (REVERSE_GEOCODE_CACHE) {
+            String cached = REVERSE_GEOCODE_CACHE.get(cacheKey);
+            if (cached != null) {
+                return cached;
+            }
+        }
+
+        waitForNominatimInterval();
+        String reverseUrl = reverseEndpoint(endpoint);
+        String url = reverseUrl
+                + (reverseUrl.contains("?") ? "&" : "?")
+                + "format=jsonv2&zoom=18&addressdetails=1"
+                + "&lat=" + encode(Double.toString(latitude))
+                + "&lon=" + encode(Double.toString(longitude));
+        try {
+            JSONObject result = new JSONObject(get(url, true));
+            String address = result.optString("display_name", "").trim();
+            if (!isBlank(address)) {
+                address = limitAddressLength(address);
+                synchronized (REVERSE_GEOCODE_CACHE) {
+                    REVERSE_GEOCODE_CACHE.put(cacheKey, address);
+                }
+            }
+            return address;
+        } catch (DeliveryRouteException e) {
+            throw e;
+        } catch (IOException | RuntimeException e) {
+            throw new DeliveryRouteException(
+                    "Unable to look up the selected location address using OpenStreetMap.", e, true);
+        }
+    }
+
+    private String searchEndpoint(String endpoint) {
+        String normalized = endpoint.replaceAll("/+$", "");
+        if (normalized.endsWith("/search")) {
+            return normalized;
+        }
+        return normalized + "/search";
+    }
+
+    private String reverseEndpoint(String endpoint) {
+        String normalized = endpoint.replaceAll("/+$", "");
+        if (normalized.endsWith("/search")) {
+            normalized = normalized.substring(0, normalized.length() - "/search".length());
+        }
+        return normalized + "/reverse";
+    }
+
+    private void validateCoordinates(double latitude, double longitude) throws DeliveryRouteException {
+        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || latitude < MIN_DELIVERY_LATITUDE || latitude > MAX_DELIVERY_LATITUDE
+                || longitude < MIN_DELIVERY_LONGITUDE || longitude > MAX_DELIVERY_LONGITUDE) {
+            throw new DeliveryRouteException(
+                    "Choose a delivery location within the Kathmandu service area.");
+        }
+    }
+
+    private String coordinatesAsAddress(double latitude, double longitude) {
+        return String.format(Locale.ROOT, "Location %.6f, %.6f", latitude, longitude);
+    }
+
+    private String limitAddressLength(String address) {
+        return address.length() > 255 ? address.substring(0, 255) : address;
     }
 
     private long route(Coordinates destination, String endpoint) throws DeliveryRouteException {
@@ -235,6 +351,39 @@ public class DeliveryRouteService {
             this.latitude = latitude;
             this.longitude = longitude;
         }
+    }
+
+    private static final class ServiceEndpoints {
+        private final String geocodingUrl;
+        private final String routingUrl;
+
+        private ServiceEndpoints(String geocodingUrl, String routingUrl) {
+            this.geocodingUrl = geocodingUrl;
+            this.routingUrl = routingUrl;
+        }
+    }
+
+    public static final class RouteResult {
+        private final String address;
+        private final double latitude;
+        private final double longitude;
+        private final long distanceMeters;
+        private final boolean addressResolved;
+
+        RouteResult(String address, double latitude, double longitude, long distanceMeters,
+                    boolean addressResolved) {
+            this.address = address;
+            this.latitude = latitude;
+            this.longitude = longitude;
+            this.distanceMeters = distanceMeters;
+            this.addressResolved = addressResolved;
+        }
+
+        public String getAddress() { return address; }
+        public double getLatitude() { return latitude; }
+        public double getLongitude() { return longitude; }
+        public long getDistanceMeters() { return distanceMeters; }
+        public boolean isAddressResolved() { return addressResolved; }
     }
 
     public static class DeliveryRouteException extends Exception {

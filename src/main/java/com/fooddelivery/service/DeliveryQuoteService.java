@@ -25,6 +25,10 @@ public class DeliveryQuoteService {
     }
 
     public DeliveryQuote quote(String address) throws QuoteException {
+        return quote(address, null, null);
+    }
+
+    public DeliveryQuote quote(String address, String latitudeValue, String longitudeValue) throws QuoteException {
         final DeliveryPricing pricing;
         try {
             pricing = pricingDAO.getCurrent();
@@ -36,9 +40,20 @@ public class DeliveryQuoteService {
             throw new QuoteException("Delivery service is currently unavailable. Please contact the restaurant.");
         }
 
-        final long distanceMeters;
+        final DeliveryRouteService.RouteResult route;
         try {
-            distanceMeters = routeService.getDrivingDistanceMeters(address);
+            if (isBlank(latitudeValue) && isBlank(longitudeValue)) {
+                route = routeService.getDrivingRoute(address);
+            } else {
+                if (isBlank(latitudeValue) || isBlank(longitudeValue)) {
+                    throw new QuoteException("Select a delivery location on the map or enter a complete address.");
+                }
+                double latitude = Double.parseDouble(latitudeValue.trim());
+                double longitude = Double.parseDouble(longitudeValue.trim());
+                route = routeService.getDrivingRoute(latitude, longitude);
+            }
+        } catch (NumberFormatException e) {
+            throw new QuoteException("The selected map location is invalid. Please choose it again.");
         } catch (DeliveryRouteException e) {
             if (e.isServiceUnavailable()) {
                 LOGGER.log(Level.WARNING, "Delivery route provider unavailable: {0}", e.getMessage());
@@ -47,15 +62,20 @@ public class DeliveryQuoteService {
         }
 
         BigDecimal maxDistanceMeters = pricing.getMaxDistanceKm().multiply(new BigDecimal("1000"));
-        if (BigDecimal.valueOf(distanceMeters).compareTo(maxDistanceMeters) > 0) {
-            throw new QuoteException("This address is " + DeliveryFeeCalculator.distanceInKm(distanceMeters)
+        if (BigDecimal.valueOf(route.getDistanceMeters()).compareTo(maxDistanceMeters) > 0) {
+            throw new QuoteException("This address is " + DeliveryFeeCalculator.distanceInKm(route.getDistanceMeters())
                     + " km away, beyond our " + pricing.getMaxDistanceKm().stripTrailingZeros().toPlainString()
                     + " km delivery limit.");
         }
 
-        return new DeliveryQuote(address.trim(), distanceMeters,
-                DeliveryFeeCalculator.distanceInKm(distanceMeters),
-                DeliveryFeeCalculator.calculate(distanceMeters, pricing), pricing);
+        return new DeliveryQuote(route.getAddress(), route.getDistanceMeters(),
+                DeliveryFeeCalculator.distanceInKm(route.getDistanceMeters()),
+                DeliveryFeeCalculator.calculate(route.getDistanceMeters(), pricing), pricing,
+                route.getLatitude(), route.getLongitude(), route.isAddressResolved());
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     public static class QuoteException extends Exception {

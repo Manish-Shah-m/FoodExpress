@@ -67,6 +67,8 @@ CREATE TABLE Orders (
                         total_price DECIMAL(10, 2) NOT NULL,
                         delivery_fee DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
                         delivery_distance_km DECIMAL(8, 3) NULL,
+                        delivery_latitude DECIMAL(10, 7) NULL,
+                        delivery_longitude DECIMAL(10, 7) NULL,
                         payment_method VARCHAR(50) NOT NULL,
                         order_date DATETIME DEFAULT CURRENT_TIMESTAMP,
                         status VARCHAR(20) DEFAULT 'Pending',

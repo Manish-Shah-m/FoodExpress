@@ -11,6 +11,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import javax.servlet.http.HttpSession;
 
 @WebServlet("/deliveryQuote")
 public class DeliveryQuoteServlet extends HttpServlet {
@@ -24,28 +25,44 @@ public class DeliveryQuoteServlet extends HttpServlet {
         response.setCharacterEncoding("UTF-8");
         response.setHeader("Cache-Control", "no-store");
 
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("customer") == null) {
+            writeError(response, HttpServletResponse.SC_UNAUTHORIZED,
+                    "Please sign in before calculating a delivery quote.");
+            return;
+        }
+
         try {
-            DeliveryQuote quote = quoteService.quote(request.getParameter("address"));
-            request.getSession(true).setAttribute("deliveryQuote", quote);
+            DeliveryQuote quote = quoteService.quote(request.getParameter("address"),
+                    request.getParameter("latitude"), request.getParameter("longitude"));
+            session.setAttribute("deliveryQuote", quote);
             JSONObject result = new JSONObject();
+            result.put("address", quote.getAddress());
             result.put("distanceKm", quote.getDistanceKm());
             result.put("deliveryFee", quote.getDeliveryFee());
+            result.put("latitude", quote.getLatitude());
+            result.put("longitude", quote.getLongitude());
+            result.put("addressResolved", quote.isAddressResolved());
             result.put("status", "OK");
             response.setStatus(HttpServletResponse.SC_OK);
             response.getWriter().write(result.toString());
         } catch (QuoteException e) {
-            request.getSession(true).removeAttribute("deliveryQuote");
-            JSONObject result = new JSONObject();
-            result.put("status", "ERROR");
-            result.put("message", e.getMessage());
-            response.setStatus(e.isServiceUnavailable()
-                    ? HttpServletResponse.SC_SERVICE_UNAVAILABLE : SC_UNPROCESSABLE_ENTITY);
-            response.getWriter().write(result.toString());
+            session.removeAttribute("deliveryQuote");
+            writeError(response, e.isServiceUnavailable()
+                    ? HttpServletResponse.SC_SERVICE_UNAVAILABLE : SC_UNPROCESSABLE_ENTITY, e.getMessage());
         }
     }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+    }
+
+    private void writeError(HttpServletResponse response, int status, String message) throws IOException {
+        JSONObject result = new JSONObject();
+        result.put("status", "ERROR");
+        result.put("message", message);
+        response.setStatus(status);
+        response.getWriter().write(result.toString());
     }
 }

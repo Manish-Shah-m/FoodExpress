@@ -25,6 +25,7 @@
     String formCustomerName = (String) request.getAttribute("formCustomerName");
     String formPhone = (String) request.getAttribute("formPhone");
     String formPaymentMethod = (String) request.getAttribute("formPaymentMethod");
+    String deliveryAddress = deliveryQuote == null ? formAddress : deliveryQuote.getAddress();
 
     try {
         cartItems = cartDAO.getCartItems(sessionId);
@@ -55,6 +56,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -443,6 +445,61 @@
             color: inherit;
         }
 
+        .location-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 14px 0 10px;
+        }
+
+        .location-actions .btn {
+            padding: 11px 16px;
+            font-size: 13px;
+            border-radius: 9px;
+        }
+
+        .location-help,
+        .map-status {
+            display: block;
+            color: var(--clr-text-soft);
+            font-size: 13px;
+        }
+
+        .map-status {
+            min-height: 21px;
+            margin: 8px 0;
+        }
+
+        .map-status.error {
+            color: #991b1b;
+        }
+
+        .delivery-map {
+            width: 100%;
+            height: 340px;
+            margin-top: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            background: #e9ece8;
+        }
+
+        .delivery-map .leaflet-container {
+            width: 100%;
+            height: 100%;
+            font: inherit;
+        }
+
+        .foodexpress-marker {
+            width: 20px;
+            height: 20px;
+            border: 3px solid #fff;
+            border-radius: 50% 50% 50% 0;
+            background: var(--clr-terracotta);
+            box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+            transform: rotate(-45deg);
+        }
+
         .total-label {
             font-size: 16px;
             font-weight: 600;
@@ -450,11 +507,13 @@
         }
 
         .total-amount {
-            font-family: var(--ff-display);
-            font-size: 28px;
-            font-weight: 600;
+            font-family: var(--ff-sans);
+            font-size: 23px;
+            font-weight: 700;
             color: var(--clr-dark);
-            letter-spacing: -0.01em;
+            letter-spacing: -0.025em;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
         /* ========== BUTTONS ========== */
@@ -654,7 +713,19 @@
             }
 
             .total-amount {
-                font-size: 24px;
+                font-size: 20px;
+            }
+
+            .delivery-map {
+                height: 270px;
+            }
+
+            .location-actions {
+                flex-direction: column;
+            }
+
+            .location-actions .btn {
+                width: 100%;
             }
         }
 
@@ -791,7 +862,19 @@
                                       maxlength="255"
                                       placeholder="Enter your complete delivery address"
                                       autocomplete="street-address"
-                                      aria-required="true"><%= escapeHtml(formAddress) %></textarea>
+                                      aria-required="true"><%= escapeHtml(deliveryAddress) %></textarea>
+                            <input type="hidden" id="latitude" name="latitude"
+                                   value="<%= deliveryQuote == null ? "" : deliveryQuote.getLatitude().toPlainString() %>">
+                            <input type="hidden" id="longitude" name="longitude"
+                                   value="<%= deliveryQuote == null ? "" : deliveryQuote.getLongitude().toPlainString() %>">
+                            <div class="location-actions">
+                                <button type="button" class="btn btn-secondary" id="findAddressButton">Find address on map</button>
+                                <button type="button" class="btn btn-secondary" id="currentLocationButton">Use my current location</button>
+                            </div>
+                            <small class="location-help">Enter an address and select “Find address on map”, or click or drag the pin. Address lookup is submit-based, not autocomplete.</small>
+                            <div id="deliveryMap" class="delivery-map" role="application"
+                                 aria-label="Map for choosing your delivery location" tabindex="0"></div>
+                            <p class="map-status" id="mapStatus" role="status" aria-live="polite"></p>
                             <small class="form-helper">Delivery is available within the configured Kathmandu service radius.</small>
                         </div>
 
@@ -861,9 +944,11 @@
                         <span id="deliveryFee"><%= deliveryQuote == null ? "Not calculated" : "NPR " + deliveryQuote.getDeliveryFee() %></span>
                     </div>
                     <p class="delivery-quote-status" id="deliveryQuoteStatus" role="status" aria-live="polite">
-                        <%= deliveryQuote == null ? "Enter a delivery address to calculate the road distance and fee." : "Road distance and delivery fee calculated." %>
+                        <%= deliveryQuote == null ? "Choose a location to calculate the road distance and fee."
+                                : (deliveryQuote.isAddressResolved() ? "Road distance and delivery fee calculated."
+                                : "Location pinned. The address lookup is unavailable; the selected coordinates will be used.") %>
                     </p>
-                    <small class="map-attribution">Road distance uses © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</small>
+                    <small class="map-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>; driving distance is provided by OSRM.</small>
 
                     <div class="summary-total">
                         <span class="total-label">Total</span>
@@ -896,6 +981,7 @@
     </div>
 </footer>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
     // Phone number input validation
     document.getElementById('phone').addEventListener('input', function(e) {
@@ -904,18 +990,69 @@
 
     const checkoutForm = document.getElementById('checkoutForm');
     const addressField = document.getElementById('address');
+    const latitudeField = document.getElementById('latitude');
+    const longitudeField = document.getElementById('longitude');
     const placeOrderButton = document.getElementById('placeOrderBtn');
+    const findAddressButton = document.getElementById('findAddressButton');
+    const currentLocationButton = document.getElementById('currentLocationButton');
+    const mapStatus = document.getElementById('mapStatus');
     const deliveryDistance = document.getElementById('deliveryDistance');
     const deliveryFee = document.getElementById('deliveryFee');
     const checkoutTotal = document.getElementById('checkoutTotal');
     const quoteStatus = document.getElementById('deliveryQuoteStatus');
     const subtotal = Number("<%= totalPrice.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() %>");
-    let activeQuote = <%= deliveryQuote == null || formAddress == null
-            || !deliveryQuote.getAddress().equals(formAddress.trim()) ? "null" :
+    let activeQuote = <%= deliveryQuote == null ? "null" :
             "{distanceKm:\"" + deliveryQuote.getDistanceKm().toPlainString() + "\",deliveryFee:\"" +
-                    deliveryQuote.getDeliveryFee().toPlainString() + "\"}" %>;
+                    deliveryQuote.getDeliveryFee().toPlainString() + "\",latitude:\"" +
+                    deliveryQuote.getLatitude().toPlainString() + "\",longitude:\"" +
+                    deliveryQuote.getLongitude().toPlainString() + "\",addressResolved:" +
+                    deliveryQuote.isAddressResolved() + "}" %>;
     let quotedAddress = activeQuote ? addressField.value.trim() : null;
     let quoteRequestId = 0;
+    let addressBlurTimeout;
+    let map;
+    let marker;
+    let quoteTimer;
+
+    function setMapMessage(message, isError) {
+        mapStatus.textContent = message;
+        mapStatus.classList.toggle('error', Boolean(isError));
+    }
+
+    function setMarker(latitude, longitude, centerMap) {
+        if (!map || !window.L) return;
+        const location = [latitude, longitude];
+        if (!marker) {
+            marker = L.marker(location, {
+                draggable: true,
+                icon: L.divIcon({
+                    className: '',
+                    html: '<span class="foodexpress-marker" aria-hidden="true"></span>',
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 20]
+                }),
+                title: 'Selected delivery location'
+            }).addTo(map);
+            marker.on('dragend', function() {
+                const position = marker.getLatLng();
+                scheduleCoordinateQuote(position.lat, position.lng);
+            });
+        } else {
+            marker.setLatLng(location);
+        }
+        if (centerMap) map.setView(location, Math.max(map.getZoom(), 15));
+    }
+
+    function setQuoteLoading() {
+        activeQuote = null;
+        quotedAddress = null;
+        placeOrderButton.disabled = true;
+        quoteStatus.classList.remove('error');
+        quoteStatus.textContent = 'Calculating driving distance and delivery charge...';
+        deliveryDistance.textContent = 'Calculating...';
+        deliveryFee.textContent = 'Calculating...';
+        checkoutTotal.textContent = 'Calculating...';
+    }
 
     function showQuoteError(message) {
         activeQuote = null;
@@ -928,24 +1065,25 @@
         quoteStatus.classList.add('error');
     }
 
-    function refreshDeliveryQuote() {
-        const address = addressField.value.trim();
+    function requestDeliveryQuote(location) {
         const requestId = ++quoteRequestId;
-        if (address.length < 8) {
+        const address = addressField.value.trim();
+        if (location.coordinates && (!location.latitude || !location.longitude)) {
+            showQuoteError('Choose a valid location on the map.');
+            return;
+        }
+        if (!location.coordinates && address.length < 8) {
             showQuoteError('Enter a complete delivery address to calculate delivery.');
             return;
         }
-        activeQuote = null;
-        quotedAddress = null;
-        placeOrderButton.disabled = true;
-        quoteStatus.classList.remove('error');
-        quoteStatus.textContent = 'Calculating driving distance and delivery charge...';
-        deliveryDistance.textContent = 'Calculating...';
-        deliveryFee.textContent = 'Calculating...';
-        checkoutTotal.textContent = 'Calculating...';
+        setQuoteLoading();
 
         const data = new URLSearchParams();
         data.append('address', address);
+        if (location.coordinates) {
+            data.append('latitude', String(location.latitude));
+            data.append('longitude', String(location.longitude));
+        }
         fetch('<%= request.getContextPath() %>/deliveryQuote', {
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
@@ -957,22 +1095,79 @@
             });
         }).then(function(result) {
             if (requestId !== quoteRequestId) return;
-            activeQuote = {distanceKm: String(result.distanceKm), deliveryFee: String(result.deliveryFee)};
-            quotedAddress = address;
+            addressField.value = result.address;
+            latitudeField.value = String(result.latitude);
+            longitudeField.value = String(result.longitude);
+            activeQuote = {
+                distanceKm: String(result.distanceKm),
+                deliveryFee: String(result.deliveryFee),
+                latitude: String(result.latitude),
+                longitude: String(result.longitude)
+            };
+            quotedAddress = result.address.trim();
+            setMarker(Number(result.latitude), Number(result.longitude), true);
             deliveryDistance.textContent = result.distanceKm + ' km';
             deliveryFee.textContent = 'NPR ' + Number(result.deliveryFee).toFixed(2);
             checkoutTotal.textContent = 'NPR ' + (subtotal + Number(result.deliveryFee)).toFixed(2);
-            quoteStatus.textContent = 'Road distance and delivery fee calculated.';
+            quoteStatus.textContent = result.addressResolved
+                    ? 'Road distance and delivery fee calculated.'
+                    : 'Location pinned. The address lookup is unavailable; the selected coordinates will be used.';
+            setMapMessage(result.addressResolved
+                    ? 'Selected location: ' + result.address
+                    : 'Address details were unavailable; the pin coordinates will be used.', !result.addressResolved);
             placeOrderButton.disabled = false;
         }).catch(function(error) {
-            if (requestId === quoteRequestId) showQuoteError(error.message);
+            if (requestId === quoteRequestId) {
+                showQuoteError(error.message);
+                setMapMessage(error.message, true);
+            }
         });
     }
 
-    addressField.addEventListener('input', function() {
+    function refreshAddressQuote() {
+        clearTimeout(addressBlurTimeout);
+        clearTimeout(quoteTimer);
+        latitudeField.value = '';
+        longitudeField.value = '';
+        requestDeliveryQuote({coordinates: false});
+    }
+
+    function scheduleCoordinateQuote(latitude, longitude) {
+        clearTimeout(quoteTimer);
         quoteRequestId++;
+        const selectedLatitude = Number(latitude).toFixed(7);
+        const selectedLongitude = Number(longitude).toFixed(7);
+        latitudeField.value = selectedLatitude;
+        longitudeField.value = selectedLongitude;
+        addressField.value = 'Location ' + selectedLatitude + ', ' + selectedLongitude;
+        activeQuote = null;
+        quotedAddress = null;
+        placeOrderButton.disabled = true;
+        deliveryDistance.textContent = 'Calculating...';
+        deliveryFee.textContent = 'Calculating...';
+        checkoutTotal.textContent = 'Calculating...';
+        quoteStatus.classList.remove('error');
+        quoteStatus.textContent = 'Calculating driving distance and delivery charge...';
+        setMapMessage('Location selected. Calculating its road distance and delivery fee...', false);
+        quoteTimer = setTimeout(function() {
+            requestDeliveryQuote({
+                coordinates: true,
+                latitude: selectedLatitude,
+                longitude: selectedLongitude
+            });
+        }, 650);
+    }
+
+    addressField.addEventListener('input', function() {
+        if (addressField.value.trim() === quotedAddress) return;
+        clearTimeout(quoteTimer);
+        quoteRequestId++;
+        latitudeField.value = '';
+        longitudeField.value = '';
         if (addressField.value.trim().length < 8) {
             showQuoteError('Enter a complete delivery address to calculate delivery.');
+            if (marker && map) map.removeLayer(marker);
+            marker = null;
             return;
         }
         activeQuote = null;
@@ -983,24 +1178,95 @@
         deliveryDistance.textContent = 'Not calculated';
         deliveryFee.textContent = 'Not calculated';
         checkoutTotal.textContent = 'Pending';
+        setMapMessage('Address changed. Find it on the map to update the pin and price.', false);
+        if (marker && map) map.removeLayer(marker);
+        marker = null;
     });
     addressField.addEventListener('blur', function() {
-        if (addressField.value.trim().length >= 8
-                && (!activeQuote || quotedAddress !== addressField.value.trim())) {
-            refreshDeliveryQuote();
-        }
+        clearTimeout(addressBlurTimeout);
+        addressBlurTimeout = setTimeout(function() {
+            if (addressField.value.trim().length >= 8
+                    && (!latitudeField.value || !longitudeField.value)
+                    && (!activeQuote || quotedAddress !== addressField.value.trim())) {
+                refreshAddressQuote();
+            }
+        }, 160);
     });
 
-    if (activeQuote && quotedAddress === addressField.value.trim()) {
+    findAddressButton.addEventListener('click', refreshAddressQuote);
+    currentLocationButton.addEventListener('click', function() {
+        clearTimeout(addressBlurTimeout);
+        if (!navigator.geolocation) {
+            setMapMessage('Location services are not available in this browser. You can choose a location on the map.', true);
+            return;
+        }
+        currentLocationButton.disabled = true;
+        setMapMessage('Finding your current location...', false);
+        navigator.geolocation.getCurrentPosition(function(position) {
+            currentLocationButton.disabled = false;
+            setMarker(position.coords.latitude, position.coords.longitude, true);
+            scheduleCoordinateQuote(position.coords.latitude, position.coords.longitude);
+        }, function(error) {
+            currentLocationButton.disabled = false;
+            const message = error.code === error.PERMISSION_DENIED
+                    ? 'Location permission was denied. Choose a location on the map or enter an address.'
+                    : error.code === error.POSITION_UNAVAILABLE
+                        ? 'Your current location is unavailable. Choose a location on the map or enter an address.'
+                        : 'Finding your location timed out. Please try again or choose a location on the map.';
+            setMapMessage(message, true);
+        }, {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
+    });
+
+    if (window.L) {
+        const restaurantLocation = [27.6851197, 85.3454790];
+        map = L.map('deliveryMap').setView(
+                activeQuote ? [Number(activeQuote.latitude), Number(activeQuote.longitude)] : restaurantLocation,
+                activeQuote ? 15 : 13);
+        const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+        });
+        tiles.on('tileerror', function() {
+            setMapMessage('Map tiles could not be loaded. You can still enter an address and calculate delivery.', true);
+        });
+        tiles.addTo(map);
+        map.on('click', function(event) {
+            clearTimeout(addressBlurTimeout);
+            setMarker(event.latlng.lat, event.latlng.lng, false);
+            scheduleCoordinateQuote(event.latlng.lat, event.latlng.lng);
+        });
+        if (activeQuote) setMarker(Number(activeQuote.latitude), Number(activeQuote.longitude), false);
+        window.setTimeout(function() { map.invalidateSize(); }, 100);
+        if (activeQuote) {
+            setMapMessage('Selected location: ' + addressField.value.trim(), !activeQuote.addressResolved);
+        } else {
+            setMapMessage('Choose a delivery location to calculate the road distance and fee.', false);
+        }
+    } else {
+        setMapMessage('The map could not be loaded. You can still enter an address and select “Find address on map”.', true);
+    }
+
+    if (activeQuote && quotedAddress === addressField.value.trim()
+            && latitudeField.value && longitudeField.value) {
         placeOrderButton.disabled = false;
     } else {
-        showQuoteError('Enter a delivery address to calculate the road distance and fee.');
+        showQuoteError('Choose a delivery location to calculate the road distance and fee.');
     }
 
     checkoutForm.addEventListener('submit', function(event) {
-        if (!activeQuote || quotedAddress !== addressField.value.trim()) {
+        if (!activeQuote || quotedAddress !== addressField.value.trim()
+                || !latitudeField.value || !longitudeField.value) {
             event.preventDefault();
-            refreshDeliveryQuote();
+            clearTimeout(quoteTimer);
+            if (latitudeField.value && longitudeField.value) {
+                requestDeliveryQuote({
+                    coordinates: true,
+                    latitude: latitudeField.value,
+                    longitude: longitudeField.value
+                });
+            } else {
+                refreshAddressQuote();
+            }
             return;
         }
         placeOrderButton.disabled = true;

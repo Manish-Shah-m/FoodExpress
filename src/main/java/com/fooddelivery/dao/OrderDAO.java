@@ -34,8 +34,16 @@ public class OrderDAO {
                                DeliveryPricing expectedPricing) {
         String orderQuery = expectedPricing == null
                 ? "INSERT INTO Orders (customer_name, address, phone, total_price, payment_method, user_id) VALUES (?, ?, ?, ?, ?, ?)"
-                : "INSERT INTO Orders (customer_name, address, phone, total_price, payment_method, user_id, delivery_fee, delivery_distance_km) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                : "INSERT INTO Orders (customer_name, address, phone, total_price, payment_method, user_id, "
+                + "delivery_fee, delivery_distance_km, delivery_latitude, delivery_longitude) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         String detailQuery = "INSERT INTO OrderDetails (order_id, item_id, quantity, price) VALUES (?, ?, ?, ?)";
+
+        if (expectedPricing != null
+                && (order.getDeliveryLatitude() == null || order.getDeliveryLongitude() == null)) {
+            LOGGER.warning("Refusing to create an order without validated delivery coordinates");
+            return -1;
+        }
 
         Connection conn = null;
         PreparedStatement orderStmt = null;
@@ -68,6 +76,8 @@ public class OrderDAO {
             if (expectedPricing != null) {
                 orderStmt.setBigDecimal(7, order.getDeliveryFee());
                 orderStmt.setBigDecimal(8, order.getDeliveryDistanceKm());
+                orderStmt.setBigDecimal(9, order.getDeliveryLatitude());
+                orderStmt.setBigDecimal(10, order.getDeliveryLongitude());
             }
 
             int rowsAffected = orderStmt.executeUpdate();
@@ -234,6 +244,8 @@ public class OrderDAO {
         order.setTotalPrice(rs.getBigDecimal("total_price"));
         order.setDeliveryFee(rs.getBigDecimal("delivery_fee"));
         order.setDeliveryDistanceKm(rs.getBigDecimal("delivery_distance_km"));
+        order.setDeliveryLatitude(rs.getBigDecimal("delivery_latitude"));
+        order.setDeliveryLongitude(rs.getBigDecimal("delivery_longitude"));
         order.setPaymentMethod(rs.getString("payment_method"));
         order.setOrderDate(rs.getTimestamp("order_date"));
         order.setStatus(rs.getString("status"));
